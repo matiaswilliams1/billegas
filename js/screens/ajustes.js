@@ -8,7 +8,7 @@ import { generarICS, horasDeAviso } from '../core/ics.js';
 import { descargarArchivo } from '../ui/descargar.js';
 import { modulosEfectivos } from '../data/esquema.js';
 
-const VERSION_APP = '4'; // la misma de sw.js: r12-etiquetas.test.js lo revisa
+const VERSION_APP = '5'; // la misma de sw.js: r12-etiquetas.test.js lo revisa
 
 // «última copia en Drive: hoy 8:14 a. m.» (hora de Bogotá).
 function ultimaCopia() {

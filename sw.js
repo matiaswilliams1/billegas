@@ -1,5 +1,5 @@
 // Billega$ — service worker. Cambiar VERSION en cada publicación (billegas-v4, v5…; también en ajustes.js).
-const VERSION = 'billegas-v4';
+const VERSION = 'billegas-v5';
 
 const ARCHIVOS = [
   './', './index.html', './manifest.webmanifest', './config.js',
@@ -61,7 +61,8 @@ self.addEventListener('fetch', (ev) => {
     const guardado = await caches.match(req, { ignoreSearch: true });
     if (guardado) return req.headers.has('range') ? pedazo(req, guardado) : guardado;
     try {
-      const resp = await fetch(req);
+      // El video cambia sin cambiar de nombre: se confirma con el servidor para no guardar uno viejo. Los pedazos van tal cual (el iPhone los exige).
+      const resp = await fetch(req, req.headers.has('range') ? undefined : { cache: 'no-cache' });
       if (resp.status === 200) { const c = await caches.open(VERSION); c.put(req, resp.clone()); }
       return resp;
     } catch {
