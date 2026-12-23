@@ -41,8 +41,9 @@ export async function abrirFormPrestamo({ id = null, clienteId = null, renovarDe
   const cuentas = opcionesCuentas(d, { incluir: existente?.cuentaId });
   const cuentaIni = existente?.cuentaId
     || (d.cuentas.find((c) => !c.archivada && c.tipo === 'efectivo') || d.cuentas.find((c) => !c.archivada))?.id || '';
+  const pctSiempre = !existente && aj.porcentajeDefecto > 0 ? aj.porcentajeDefecto : null; // lo que se dijo en la guía
   const v = existente || {
-    abierto: false, entregado: null, totalDevolver: null, numCuotas: null, valorCuota: null, frecuencia: 'diaria',
+    abierto: false, entregado: null, totalDevolver: null, numCuotas: null, valorCuota: null, frecuencia: aj.frecuenciaDefecto || 'diaria',
     fechaInicio: hoyF, fechaPrimeraCuota: '', saltar: aj.saltarDefecto, mora: recargoEscogido(aj) ? { ...aj.moraDefecto } : { ...aj.moraDefecto, porcentaje: 0 },
     parcial: aj.parcialDefecto, exceso: aj.excesoDefecto,
   };
@@ -64,7 +65,7 @@ export async function abrirFormPrestamo({ id = null, clienteId = null, renovarDe
         ${campoDinero({ nombre: 'entregado', etiqueta: viejo ? 'Plata nueva que entregas' : esVenta ? 'Precio de contado' : '¿Cuánto le prestaste?', valor: v.entregado ?? null, requerido: !viejo })}
         <div class="rejilla-2 bi-dos">
           ${campoDinero({ nombre: 'totalDevolver', etiqueta: esVenta ? 'Total que pagará' : '¿Cuánto te devuelve?', valor: v.totalDevolver ?? null, requerido: true })}
-          ${campoTexto({ nombre: 'porcentaje', etiqueta: esVenta ? 'o % de recargo' : 'o % de ganancia', valor: fmtPct(pctIni), placeholder: 'Ej: 20', attrs: { inputmode: 'decimal' } })}
+          ${campoTexto({ nombre: 'porcentaje', etiqueta: esVenta ? 'o % de recargo' : 'o % de ganancia', valor: fmtPct(existente ? pctIni : pctSiempre), placeholder: 'Ej: 20', attrs: { inputmode: 'decimal' } })}
         </div>
         <div data-frec class="bi-frec">${segmentado({ nombre: 'frecuencia', etiqueta: '¿Cada cuánto paga?', valor: v.frecuencia, opciones: [{ valor: 'diaria', texto: 'Diario' }, { valor: 'semanal', texto: 'Semanal' }, { valor: 'quincenal', texto: 'Quincenal' }, { valor: 'mensual', texto: 'Mensual' }] })}</div>
         <div data-cuotas>${campoTexto({ nombre: 'numCuotas', etiqueta: '¿En cuántas cuotas?', valor: v.numCuotas ?? '', tipo: 'number', requerido: true, attrs: { min: '1', step: '1', inputmode: 'numeric' } })}</div>
@@ -105,14 +106,14 @@ export async function abrirFormPrestamo({ id = null, clienteId = null, renovarDe
     const din = (n) => leerPesos(F(n).value);
     const ponerDinero = (n, val) => { F(n).value = val == null ? '' : formatoMiles(val); };
     // El 0 que pone el autocompletado se selecciona al tocar el campo: escribir 20 no debe dar «020».
-    F('porcentaje')?.addEventListener('focus', (ev) => { if (ev.target.value === '0') ev.target.select(); });
+    F('porcentaje')?.addEventListener('focus', (ev) => { if (ev.target.value === '0' || ev.target.value === fmtPct(pctSiempre)) ev.target.select(); });
 
     let ultimo = existente ? 'total' : 'porcentaje';
     let cuotaManual = !!existente && existente.valorCuota !== calcularCuota({ totalDevolver: existente.totalDevolver, numCuotas: existente.numCuotas });
     let primeraManual = !!existente;
     let moraTocada = !!existente || !!viejo;
     let frecTocada = !!existente || !!viejo;
-    let autoTotal = !existente; // C20: Total = monto mientras no toquen Total ni %
+    let autoTotal = !existente && !pctSiempre; // C20: Total = monto mientras no toquen Total ni %
     const NOM_PERIODO = { unica: 'una sola vez', semanal: 'cada semana', mensual: 'cada mes' };
 
     const armar = () => {

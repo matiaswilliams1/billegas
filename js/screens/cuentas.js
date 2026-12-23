@@ -263,14 +263,14 @@ export function abrirOrigen(col, ref) {
 
 // ---------- Formulario de cuenta ----------
 
-export function abrirFormCuenta({ id = null } = {}) {
+export function abrirFormCuenta({ id = null, tipo = 'efectivo' } = {}) {
   const c = id ? store.obtener('cuentas', id) : null;
   return hojaForm({
     titulo: c ? 'Editar cuenta' : 'Nueva cuenta',
     contenido: html`
       <form class="pila" novalidate>
         ${campoTexto({ nombre: 'nombre', etiqueta: 'Nombre', valor: c?.nombre || '', requerido: true, placeholder: 'Ej. Nequi, Bancolombia', attrs: { list: 'bancos-co', autocomplete: 'off' } })}${listaBancos()}
-        ${selector({ nombre: 'tipo', etiqueta: 'Tipo', valor: c?.tipo || 'efectivo', opciones: TIPOS_CUENTA.map((t) => ({ valor: t.valor, texto: t.texto })) })}
+        ${selector({ nombre: 'tipo', etiqueta: 'Tipo', valor: c?.tipo || tipo, opciones: TIPOS_CUENTA.map((t) => ({ valor: t.valor, texto: t.texto })) })}
         ${campoDinero({ nombre: 'saldoInicial', etiqueta: c?.saldoPorPoner ? '¿Cuánto tienes hoy?' : 'Saldo inicial', valor: c && !c.saldoPorPoner ? c.saldoInicial : null, ayuda: c && !c.saldoPorPoner ? 'Lo que tenías el día que creaste la cuenta.' : 'Lo que tienes hoy en esta cuenta.' })}
         ${boton('Guardar', { tipo: 'submit', bloque: true })}
       </form>`,

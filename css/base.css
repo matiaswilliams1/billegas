@@ -276,6 +276,18 @@ html:has(.intro:not(.intro--sale)) { overflow: hidden; scrollbar-gutter: auto; }
 .entrada .tarjeta p { text-wrap: pretty; }
 @media (display-mode: standalone) { .entrada__instalar { display: none; } }
 
+/* ---------- Recorrido: la luz sobre lo señalado y su tarjeta ---------- */
+html.recorrido-abierto { overflow: hidden; }
+/* Celular acostado: la barra fija no deja sitio para lo señalado y la tarjeta. */
+@media (max-height: 480px) { html.recorrido-abierto .barra { position: static; } }
+.recorrido { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: transparent; color: var(--texto); touch-action: none; }
+.recorrido::backdrop { background: transparent; }
+.recorrido__luz { position: fixed; border: 2px solid var(--oro-claro); border-radius: var(--r-l); box-shadow: 0 0 0 200vmax rgba(2,5,14,.78); pointer-events: none; }
+.recorrido__tarjeta { position: fixed; display: flex; flex-direction: column; gap: var(--e-2); padding: var(--e-4); border-radius: var(--r-l); background: var(--superficie-2); box-shadow: inset 0 0 0 1px var(--borde-boton), var(--sombra-2); }
+.recorrido__cuenta { font-size: var(--t-s); font-weight: 700; color: var(--oro-claro); }
+.recorrido__botones { display: flex; justify-content: flex-end; gap: var(--e-3); margin-top: var(--e-1); }
+.recorrido__botones [data-saltar] { margin-right: auto; }
+
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 /* Al pasar el ratón por lo que se toca */
 @media (hover: hover) {

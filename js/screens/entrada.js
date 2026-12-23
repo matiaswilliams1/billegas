@@ -9,6 +9,10 @@ function entrarYArrancar() {
   recargar();
 }
 
+export const comoInstalar = () => html`<p class="texto-3 pequeno entrada__instalar">${window.innerWidth >= 1000
+  ? 'Para instalarla en este computador: en Chrome o Edge, toca el ícono de instalar, al final de la barra de la dirección.'
+  : 'Para instalarla: en iPhone, toca Compartir y luego «Agregar a pantalla de inicio». En Android, abre el menú del navegador y toca «Instalar app».'}</p>`;
+
 registrarPantalla('entrada', {
   titulo: 'Bienvenido',
   vivo: false,
@@ -34,9 +38,7 @@ registrarPantalla('entrada', {
           ${hayGoogle ? '' : html`<p class="texto-2 pequeno">Mientras tanto, el modo de prueba guarda todo solo en este celular o computador y funciona completo, también sin internet.</p>`}
         </div>
 
-        <p class="texto-3 pequeno entrada__instalar">${window.innerWidth >= 1000
-          ? 'Para instalarla en este computador: en Chrome o Edge, toca el ícono de instalar, al final de la barra de la dirección.'
-          : 'Para instalarla: en iPhone, toca Compartir y luego «Agregar a pantalla de inicio». En Android, abre el menú del navegador y toca «Instalar app».'}</p>
+        ${comoInstalar()}
       </div>`);
 
     return delegar(cont, 'click', '[data-accion]', async (ev, el) => {

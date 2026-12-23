@@ -1,11 +1,16 @@
 // Importar la nota: pegar, revisar en tabla editable y guardar solo al confirmar.
+// Aquí también vive «Ya me debía»: la importación de una sola persona.
 import * as store from '../data/store.js';
-import { html, $, montar, toast, celebrar, boton, campoArea, crudo } from '../ui/ui.js';
+import {
+  html, $, montar, toast, celebrar, boton, campoArea, crudo, campoTexto, campoDinero, campoFecha, segmentado, confirmar, mostrarErrores,
+} from '../ui/ui.js';
 import { registrarPantalla, ir } from '../ui/router.js';
 import { formatoPesos, formatoMiles, leerPesos } from '../core/dinero.js';
-import { hoy, esFechaValida } from '../core/fechas.js';
+import { hoy, esFechaValida, formatoCorto, sumarDias } from '../core/fechas.js';
+import { calcularPorcentaje, fechaCierre } from '../core/prestamos.js';
 import { analizarNota, prestamoDesdeFila, cuentaDesdeFila, normalizarNombre, moraImportar } from '../core/nota.js';
-import { pintar, TIPOS_CUENTA } from './cuentas.js';
+import { pintar, TIPOS_CUENTA, hojaForm, alEnviar, pausa } from './cuentas.js';
+import { avisoConDeshacer } from './inventario.js';
 import * as anotar from '../core/anotar.js';
 
 registrarPantalla('importar', { titulo: 'Pegar mi lista', pestaña: 'ajustes', atras: 'ajustes', vivo: false, render: paso1 });
@@ -209,7 +214,7 @@ async function guardar(raiz, res, btn) {
       const clave = normalizarNombre(f.nombre);
       let clienteId = mapa.get(clave);
       if (!clienteId) {
-        const c = await store.crear('clientes', { nombre: f.nombre, telefono: '', cedula: '', direccion: '', fiador: null, notas: '', calificacion: null });
+        const c = await crearCliente(f.nombre);
         clienteId = c.id; mapa.set(clave, clienteId); nClientes++;
       }
       const fila = { ...f.base, nombreCliente: f.nombre, saldo: f.saldo, frecuencia: f.frecuencia, cuota: f.cuota, fechaProxima: f.fechaProxima, entregado: f.entregado };
@@ -222,7 +227,154 @@ async function guardar(raiz, res, btn) {
     return;
   }
   celebrar('¡Nota importada!');
-  const pl = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
-  toast(`Listo: ${pl(nCuentas, 'cuenta', 'cuentas')}, ${pl(nClientes, 'cliente nuevo', 'clientes nuevos')} y ${pl(nPrestamos, 'préstamo', 'préstamos')}.`, { tipo: 'ok', duracion: 5000 });
+  const hecho = [[nCuentas, 'cuenta', 'cuentas'], [nClientes, 'cliente nuevo', 'clientes nuevos'], [nPrestamos, 'préstamo', 'préstamos']]
+    .filter(([n]) => n > 0).map(([n, uno, varios]) => `${n} ${n === 1 ? uno : varios}`);
+  toast(`Listo: ${hecho.join(', ').replace(/, ([^,]*)$/, ' y $1')}.`, { tipo: 'ok', duracion: 5000 });
   ir('inicio');
+}
+
+const crearCliente = (nombre, telefono = '') => store.crear('clientes', { nombre, telefono, cedula: '', direccion: '', fiador: null, notas: '', calificacion: null });
+
+// ---------- «Ya me debía» ----------
+
+/** El préstamo de una deuda que ya venía: queda como importado, así que no saca plata de las cuentas. */
+export function deudaQueYaVenia({ saldo, frecuencia, cuota, fecha, ganancia }, { hoy: hoyF, clienteId, ajustes = {} }) {
+  const abierto = frecuencia === 'abierto';
+  const p = prestamoDesdeFila({
+    saldo, texto: '', cuota: abierto ? saldo : Math.min(cuota, saldo),
+    frecuencia: abierto ? 'mensual' : frecuencia, fechaProxima: fecha || (abierto ? sumarDias(hoyF, 30) : hoyF),
+  }, { hoy: hoyF, clienteId, ajustes }, { porcentajeGanancia: ganancia > 0 ? ganancia : undefined });
+  // Igual que «cuando pueda» en el formulario de préstamo.
+  if (abierto) Object.assign(p, { abierto: true, fechaCobro: fecha || null, saltar: 'ninguno', mora: { porcentaje: 0, base: 'saldo', periodicidad: 'mensual' }, parcial: 'pendiente', exceso: 'adelanta' });
+  return p;
+}
+
+// Un cliente solo se borra si nada más (deudas, ventas, fotos...) lo nombra.
+async function borrarSiSobra(clienteId) {
+  if (Object.values(store.datos()).some((l) => Array.isArray(l) && l.some((r) => r.clienteId === clienteId))) return;
+  await store.borrar('clientes', clienteId);
+}
+
+const textoNum = (n) => (n > 0 ? String(n).replace('.', ',') : '');
+
+export function abrirYaMeDebia({ id = null } = {}) {
+  const guardado = id ? store.obtener('prestamos', id) : null;
+  const viejo = guardado && { ...guardado }; // copia: al guardar, el registro vivo cambia
+  if (id && (!viejo || viejo.deleted)) { toast('No encontramos esa deuda', { tipo: 'error' }); return Promise.resolve(null); }
+  const aj = store.ajustes();
+  // Al corregir se cuenta desde el día en que se anotó: así una fecha que ya pasó no se corre sola.
+  const desde = viejo?.fechaInicio || hoy();
+  const cli = viejo ? store.obtener('clientes', viejo.clienteId) : null;
+  const frecIni = viejo ? (viejo.abierto ? 'abierto' : viejo.frecuencia) : aj.frecuenciaDefecto || 'diaria';
+  const fechaIni = viejo ? (viejo.abierto ? viejo.fechaCobro || '' : viejo.fechaPrimeraCuota) : frecIni === 'diaria' ? desde : '';
+  const pctViejo = viejo?.entregado > 0 ? calcularPorcentaje({ entregado: viejo.entregado, totalDevolver: viejo.totalDevolver }) : null;
+  const pctIni = textoNum(viejo ? pctViejo : aj.porcentajeDefecto);
+
+  return hojaForm({
+    titulo: viejo ? 'Corregir' : '¿Quién te debe?',
+    contenido: html`
+      <form class="pila" novalidate>
+        ${campoTexto({ nombre: 'nombre', etiqueta: 'Nombre', valor: cli?.nombre || '', requerido: true, attrs: { autocomplete: 'off', maxlength: '60' } })}
+        ${campoTexto({ nombre: 'telefono', etiqueta: 'Celular, para escribirle por WhatsApp', valor: cli?.telefono || '', tipo: 'tel', placeholder: '300 123 4567' })}
+        ${campoDinero({ nombre: 'saldo', etiqueta: '¿Cuánto te debe hoy?', valor: viejo?.totalDevolver ?? null, requerido: true })}
+        <div class="ym-frec">${segmentado({ nombre: 'frecuencia', etiqueta: '¿Cada cuánto te paga?', valor: frecIni, opciones: [{ valor: 'diaria', texto: 'Diario' }, { valor: 'semanal', texto: 'Semanal' }, { valor: 'quincenal', texto: 'Quincenal' }, { valor: 'mensual', texto: 'Mensual' }, { valor: 'abierto', texto: 'Cuando pueda' }] })}</div>
+        <div data-cuota>${campoDinero({ nombre: 'cuota', etiqueta: '¿Cuánto te paga cada vez?', valor: viejo && !viejo.abierto ? viejo.valorCuota : null, requerido: true })}</div>
+        <div class="pila pila--chica">
+          ${campoFecha({ nombre: 'fecha', etiqueta: '¿Cuándo le toca pagar?', valor: fechaIni, min: desde })}
+          <p class="campo__ayuda" data-ayuda-fecha>Si está atrasado, pon la fecha de hoy.</p>
+        </div>
+        <p class="bi-linea" data-linea aria-live="polite"></p>
+        <details class="detalles"><summary>Más opciones</summary><div class="detalles__cuerpo pila">
+          ${campoTexto({ nombre: 'ganancia', etiqueta: '¿Qué parte es ganancia? (%)', valor: pctIni, placeholder: 'Ej: 20', attrs: { inputmode: 'decimal' } })}
+        </div></details>
+        <div class="hoja__pie">${boton('Guardar', { tipo: 'submit', bloque: true })}</div>
+        ${viejo ? boton('Borrar', { variante: 'texto', icono: 'borrar', bloque: true, attrs: { 'data-borra': '1' } }) : ''}
+      </form>`,
+  }, (el, cerrar) => {
+    const form = $('form', el);
+    const F = (n) => form.elements.namedItem(n);
+    let fechaTocada = !!viejo;
+
+    const leer = () => ({
+      saldo: leerPesos(F('saldo').value), frecuencia: F('frecuencia').value,
+      cuota: leerPesos(F('cuota').value), fecha: F('fecha').value, ganancia: num(F('ganancia').value),
+    });
+    const nPagos = (c) => Math.ceil(c.saldo / Math.min(c.cuota, c.saldo));
+
+    const alCambiar = (ev) => {
+      const n = ev?.target?.name;
+      if (n === 'fecha') fechaTocada = true;
+      if (n === 'frecuencia' && !fechaTocada) F('fecha').value = F('frecuencia').value === 'diaria' ? desde : '';
+      const c = leer();
+      const abierto = c.frecuencia === 'abierto';
+      $('[data-cuota]', form).hidden = abierto;
+      $('[data-ayuda-fecha]', form).hidden = abierto;
+      F('fecha').closest('.campo').querySelector('label').textContent = abierto ? '¿Cuándo quedó de pagarte? (opcional)' : '¿Cuándo le toca pagar?\u00a0*';
+      const linea = $('[data-linea]', form);
+      linea.textContent = '';
+      if (abierto || !(c.saldo > 0 && c.cuota > 0) || nPagos(c) > 1000) return;
+      const fin = esFechaValida(c.fecha) && c.fecha >= desde ? fechaCierre(deudaQueYaVenia(c, { hoy: desde, clienteId: '', ajustes: aj })) : null;
+      const k = nPagos(c);
+      linea.textContent = `${k} pago${k === 1 ? '' : 's'} de ${formatoPesos(Math.min(c.cuota, c.saldo))}${fin ? ` · termina el ${formatoCorto(fin)}` : ''}`;
+    };
+    form.addEventListener('input', alCambiar);
+    form.addEventListener('change', alCambiar);
+    alCambiar();
+
+    alEnviar(form, async () => {
+      const c = leer();
+      const nombre = F('nombre').value.trim();
+      const telefono = F('telefono').value.replace(/\D/g, '');
+      const abierto = c.frecuencia === 'abierto';
+      const errores = {};
+      if (!nombre) errores.nombre = 'Escribe el nombre';
+      if (!(c.saldo > 0)) errores.saldo = 'Escribe cuánto te debe';
+      if (!abierto && !(c.cuota > 0)) errores.cuota = 'Escribe cuánto te paga cada vez';
+      else if (!abierto && c.saldo > 0 && nPagos(c) > 1000) errores.cuota = `Revisa: serían ${nPagos(c)} pagos`;
+      if (!abierto && !c.fecha) errores.fecha = 'Elige el día';
+      else if (c.fecha && !(esFechaValida(c.fecha) && c.fecha >= desde)) errores.fecha = 'Pon hoy o un día que no haya pasado';
+      const g = F('ganancia').value.trim();
+      if (g && !(c.ganancia >= 0 && !Number.isNaN(Number(g.replace(',', '.'))))) errores.ganancia = 'Escribe solo el número, por ejemplo 20';
+      mostrarErrores(form, errores);
+      if (Object.keys(errores).length) return;
+
+      const clave = normalizarNombre(nombre);
+      const mismo = store.datos().clientes.find((x) => x.id !== viejo?.clienteId && normalizarNombre(x.nombre) === clave);
+      let cliente = mismo || (viejo ? cli : null);
+      const nuevoCliente = !cliente;
+      if (nuevoCliente) cliente = await crearCliente(nombre, telefono);
+      else if (viejo && !mismo) await store.actualizar('clientes', cliente.id, { nombre, telefono });
+      else if (telefono && !cliente.telefono) await store.actualizar('clientes', cliente.id, { telefono });
+      const p = deudaQueYaVenia(c, { hoy: desde, clienteId: cliente.id, ajustes: aj });
+
+      if (!viejo) {
+        const n = await store.crear('prestamos', p);
+        avisoConDeshacer(`Anotado: ${cliente.nombre} te debe ${formatoPesos(c.saldo)}`, async () => {
+          await store.borrar('prestamos', n.id);
+          if (nuevoCliente) await borrarSiSobra(cliente.id);
+        });
+        cerrar(n.id);
+        return;
+      }
+      // Lo que esta hoja no pregunta se queda como estaba.
+      if (!abierto && !viejo.abierto) Object.assign(p, { mora: viejo.mora, saltar: viejo.saltar, parcial: viejo.parcial, exceso: viejo.exceso });
+      if (c.saldo === viejo.totalDevolver && g === pctIni) Object.assign(p, { entregado: viejo.entregado, porCompletar: viejo.porCompletar });
+      await store.actualizar('prestamos', viejo.id, {
+        ...p, abierto, fechaCobro: abierto ? p.fechaCobro : null, cuentaId: viejo.cuentaId, nota: viejo.nota,
+        importado: { ...viejo.importado, saldoNota: c.saldo },
+      });
+      if (viejo.clienteId !== cliente.id) await borrarSiSobra(viejo.clienteId);
+      toast('Cambios guardados', { tipo: 'ok' });
+      cerrar(viejo.id);
+    });
+
+    $('[data-borra]', form)?.addEventListener('click', async () => {
+      if (!(await confirmar({ titulo: 'Borrar deuda', mensaje: `¿Borrar lo que te debe ${cli?.nombre || 'esta persona'}?`, aceptar: 'Borrar', peligro: true }))) return;
+      await pausa();
+      await store.borrar('prestamos', viejo.id);
+      await borrarSiSobra(viejo.clienteId);
+      toast('Borrado', { tipo: 'ok' });
+      cerrar(null);
+    });
+  });
 }

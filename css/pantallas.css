@@ -40,8 +40,24 @@
 /* Núcleo (prefijo n-) */
 
 /* ---------- Guía de inicio ---------- */
-.n-guia .logo { margin-bottom: var(--e-2); }
-.n-guia { max-width: 560px; margin: 0 auto; min-height: calc(100dvh - 80px - var(--seg-abajo)); display: flex; flex-direction: column; gap: var(--e-4); padding-top: var(--seg-arriba); }
+/* Llega justo hasta la firma: así el botón de abajo queda en el mismo sitio en todos los pasos. */
+.n-guia { max-width: 560px; margin: 0 auto calc(-1 * (var(--e-4) + var(--e-2))); min-height: calc(100dvh - var(--e-4) - var(--firma-alto) - var(--seg-abajo)); display: flex; flex-direction: column; gap: var(--e-4); padding-top: var(--seg-arriba); }
+.n-guia__logo { display: block; height: 34px; }
+.n-guia__arriba { display: flex; align-items: center; gap: var(--e-3); min-height: 44px; }
+.n-guia__arriba .btn { flex: none; min-width: 44px; min-height: 44px; padding: 0; }
+.n-guia__barra { flex: 1; height: 10px; overflow: hidden; border-radius: var(--r-full); background: var(--superficie-2); }
+.n-guia__barra > span { display: block; height: 100%; border-radius: var(--r-full); background: var(--oro-degradado); }
+.n-guia__cuenta { flex: none; font-size: var(--t-s); font-weight: 600; color: var(--texto-2); }
+.n-guia__cab { display: flex; align-items: center; gap: var(--e-3); }
+.n-guia__cab > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--e-2); }
+.n-guia__cab img { flex: none; width: 84px; height: auto; }
+.n-guia input { scroll-margin-bottom: 140px; }
+/* El pie queda encima de la firma, siempre a la vista. */
+.n-guia__pie { position: sticky; bottom: calc(var(--firma-alto) + var(--seg-abajo)); z-index: 5; margin: auto calc(-1 * var(--e-4)) 0; display: flex; flex-direction: column; gap: var(--e-2); padding: var(--e-3) var(--e-4) var(--e-2); background: linear-gradient(to top, var(--fondo) 80%, transparent); }
+@media (max-width: 359px) { .n-guia__cab img { width: 60px; } }
+/* «¿Cada cuánto?» con cinco opciones: en dos renglones. */
+.ym-frec .chips { display: grid; grid-template-columns: repeat(3, 1fr); }
+.ym-frec .chip:last-child { grid-column: span 2; }
 
 /* «Más detalles»: dato técnico escondido (p. ej. tasa anual). */
 .n-detalles { margin-top: var(--e-2); }
@@ -259,6 +275,7 @@ html.letra-grande .billete__pie dt { font-size: var(--t-s); }
 }
 @media (min-width: 1000px) {
   .pantalla { max-width: 908px; padding: var(--e-5); }
+  .n-guia { margin-bottom: calc(-1 * (var(--e-5) + var(--e-2))); min-height: calc(100dvh - var(--e-5) - var(--firma-alto) - var(--seg-abajo)); }
   [data-pantalla="inicio"] .pantalla, [data-pantalla="cuentas"] .pantalla, [data-pantalla="inventario"] .pantalla { max-width: 1288px; }
   .bi-inicio { display: grid; grid-template-columns: 400px minmax(0, 1fr); gap: var(--e-5); align-items: start; }
   .bi-lado { position: sticky; top: calc(var(--seg-arriba) + var(--barra-alto) + var(--e-4)); }

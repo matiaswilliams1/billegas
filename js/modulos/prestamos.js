@@ -5,12 +5,14 @@ import { ir } from '../ui/router.js';
 import { abrirCobro } from '../screens/registrar.js';
 import { abrirFormPrestamo } from '../screens/prestamo-form.js';
 import { abrirPagar } from '../screens/prestamo-acciones.js';
+import { abrirYaMeDebia } from '../screens/importar.js';
 
 registrarModulo({
   id: 'prestamos', orden: 10,
   registrar: [
     { clave: 'cobro', signo: '+', texto: 'Me abonaron', principal: 1, abrir: () => abrirCobro() },
     { clave: 'prestamo', signo: '−', texto: 'Presté', principal: 2, abrir: () => abrirFormPrestamo() },
+    { clave: 'ya-debia', signo: '+', texto: 'Alguien ya me debía', abrir: () => abrirYaMeDebia() },
   ],
   editar: {
     pagos: (id) => { const g = store.obtener('pagos', id); return g ? abrirPagar(g.prestamoId, { pagoId: id }) : null; },

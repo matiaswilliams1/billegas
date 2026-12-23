@@ -139,13 +139,16 @@ registrarPantalla('inicio', {
   pestaña: 'inicio',
   vivo: true,
   render(cont) {
+    // Guía a medias: se vuelve al paso donde iba. «replace» para que «atrás» no dé vueltas.
+    const paso = store.ajustes().guia;
+    if (Number.isInteger(paso)) { location.replace(`#/guia?paso=${paso}`); return undefined; }
     const d = store.datos(), h = hoy();
     const vacia = !d.cuentas.some((c) => !c.archivada) && !d.prestamos.length;
     let quitarSync = null;
     if (vacia) {
       if (estadoGuia(store.ajustes(), d) === 'mostrar') {
         // Aparato nuevo con Google: se espera la primera copia para no preguntar lo que ya está guardado.
-        if (localStorage.getItem('billegas.modo') === 'local' || ['sincronizado', 'pendiente'].includes(sync.estado().tipo)) { ir('guia'); return undefined; }
+        if (localStorage.getItem('billegas.modo') === 'local' || ['sincronizado', 'pendiente'].includes(sync.estado().tipo)) { location.replace('#/guia?paso=1'); return undefined; }
         quitarSync = sync.suscribir((est) => { if (['sincronizado', 'pendiente'].includes(est.tipo)) repintar(); });
       }
       montar(cont, html`<div class="vacia">

@@ -1,5 +1,6 @@
 // Billega$ — ajustes: cuenta de Google, letra grande, inventario, recordatorio y copias.
-import { registrarPantalla } from '../ui/router.js';
+import { registrarPantalla, ir } from '../ui/router.js';
+import { recorrido } from '../ui/recorrido.js';
 import { html, montar, delegar, boton, fila, campoTexto, abrirHoja, confirmar, toast, $, recargar } from '../ui/ui.js';
 import * as store from '../data/store.js';
 import * as auth from '../data/auth.js';
@@ -8,7 +9,17 @@ import { generarICS, horasDeAviso } from '../core/ics.js';
 import { descargarArchivo } from '../ui/descargar.js';
 import { modulosEfectivos } from '../data/esquema.js';
 
-const VERSION_APP = '6'; // la misma de sw.js: r12-etiquetas.test.js lo revisa
+const VERSION_APP = '7'; // la misma de sw.js: r12-etiquetas.test.js lo revisa
+
+/** El archivo del recordatorio diario, para abrirlo con el calendario. También lo usa la guía. */
+export function descargarRecordatorio() {
+  const aj = store.ajustes();
+  if (!aj.horaRecordatorio) { toast('Primero elige la hora del recordatorio', { tipo: 'error' }); return; }
+  // La principal va primero: conserva el mismo evento si ya lo habías agregado.
+  const horas = [aj.horaRecordatorio, ...horasDeAviso(aj).filter((x) => x !== aj.horaRecordatorio)];
+  descargarArchivo('billegas-recordatorio.ics', generarICS(horas, hoy()), 'text/calendar;charset=utf-8');
+  toast('Abre el archivo para agregarlo a tu calendario', { tipo: 'ok' });
+}
 
 // «última copia en Drive: hoy 8:14 a. m.» (hora de Bogotá).
 function ultimaCopia() {
@@ -99,6 +110,8 @@ registrarPantalla('ajustes', {
           </section>
 
           <div class="lista">
+            ${fila({ titulo: 'Cómo se usa', subtitulo: 'Un recorrido de un minuto', attrs: { 'data-accion': 'recorrido' } })}
+            ${fila({ titulo: 'Guía de primeros pasos', subtitulo: 'Para completar tus datos', attrs: { 'data-accion': 'guia' } })}
             ${fila({ titulo: 'Pegar mi lista', ruta: 'importar' })}
             ${fila({ titulo: 'Ver movimientos', ruta: 'movimientos' })}
           </div>
@@ -127,14 +140,14 @@ registrarPantalla('ajustes', {
     const quitarClics = delegar(cont, 'click', '[data-accion]', async (ev, el) => {
       const a = el.dataset.accion;
       try {
-        if (a === 'ics') {
-          const aj = store.ajustes();
-          if (!aj.horaRecordatorio) { toast('Primero elige la hora del recordatorio', { tipo: 'error' }); return; }
-          // La principal va primero: conserva el mismo evento si ya lo habías agregado.
-          const horas = [aj.horaRecordatorio, ...horasDeAviso(aj).filter((x) => x !== aj.horaRecordatorio)];
-          descargarArchivo('billegas-recordatorio.ics', generarICS(horas, hoy()), 'text/calendar;charset=utf-8');
-          toast('Abre el archivo para agregarlo a tu calendario', { tipo: 'ok' });
-        } else if (a === 'exportar') {
+        if (a === 'ics') descargarRecordatorio();
+        else if (a === 'recorrido') { ir('inicio'); recorrido(); }
+        else if (a === 'guia') {
+          // Quien llega por aquí ya usa la app: si la deja a medias, «Mi negocio» no lo devuelve a la guía.
+          if (store.ajustes().guia !== 'descartada') await store.guardarAjustes({ guia: 'hecha' });
+          ir('guia');
+        }
+        else if (a === 'exportar') {
           descargarArchivo(`billegas-copia-${hoy()}.json`, JSON.stringify(store.exportarCopia(), null, 2), 'application/json');
           toast('Copia descargada', { tipo: 'ok' });
         } else if (a === 'cargar') $('input[data-ajuste="archivo"]', cont).click();

@@ -1,5 +1,5 @@
 // Billega$ — service worker. Cambiar VERSION en cada publicación (billegas-v4, v5…; también en ajustes.js).
-const VERSION = 'billegas-v6';
+const VERSION = 'billegas-v7';
 
 const ARCHIVOS = [
   './', './index.html', './manifest.webmanifest', './config.js',
@@ -19,7 +19,7 @@ const ARCHIVOS = [
   './js/data/db.js', './js/data/drive.js', './js/data/esquema.js', './js/data/store.js', './js/data/sync.js', './js/data/union.js', './js/modulos/compraventa.js',
   './js/modulos/personal.js', './js/modulos/prestamos.js', './js/modulos/registro.js', './js/screens/ajustes.js', './js/screens/cierre.js', './js/screens/clientes.js', './js/screens/cuentas.js',
   './js/screens/entrada.js', './js/screens/guia.js', './js/screens/importar.js', './js/screens/inicio.js', './js/screens/inventario.js', './js/screens/movimientos.js', './js/screens/prestamo-acciones.js',
-  './js/screens/prestamo-form.js', './js/screens/prestamos.js', './js/screens/registrar.js', './js/ui/ayuda.js', './js/ui/descargar.js', './js/ui/router.js', './js/ui/saldo.js',
+  './js/screens/prestamo-form.js', './js/screens/prestamos.js', './js/screens/registrar.js', './js/ui/ayuda.js', './js/ui/descargar.js', './js/ui/recorrido.js', './js/ui/router.js', './js/ui/saldo.js',
   './js/ui/ui.js',
 ];
 
