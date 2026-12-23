@@ -6,13 +6,14 @@ import * as sync from '../data/sync.js';
 import { estadoGuia } from '../data/esquema.js';
 import { hoy, formatoCorto } from '../core/fechas.js';
 import { formatoPesos as $p } from '../core/dinero.js';
+import { textoPromesa } from '../core/promesa.js';
 import { capitalTotal } from '../core/capital.js';
 import { quienMeDebe } from '../core/clientes.js';
 import { estadoPrestamo, cuotasQueDebe } from '../core/prestamos.js';
 import { valorInventario } from '../core/inventario.js';
 import { abrirFormCuenta, iniciales } from './cuentas.js';
 import { abrirFormPrestamo } from './prestamo-form.js';
-import { abrirAbono, noPago } from './prestamo-acciones.js';
+import { abrirAbono, noPago, abrirPromesa } from './prestamo-acciones.js';
 
 const sinTildes = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 let busqueda = '';
@@ -48,7 +49,7 @@ export function cobroDeHoy(datos, persona, hoyF) {
     if (!p) continue;
     const est = estadoPrestamo(p, datos.pagos, hoyF);
     const abierto = p.abierto || p.fiado;
-    const toca = abierto ? !!p.fechaCobro && p.fechaCobro <= hoyF : est.aCobrarHoy > 0;
+    const toca = abierto ? !!p.fechaCobro && p.fechaCobro <= hoyF && i.promesa?.estado !== 'espera' : est.aCobrarHoy > 0;
     if (!toca || est.marcaHoy?.tipo === 'nopago') continue;
     r.ids.push(p.id);
     r.valor += abierto ? est.saldo : est.aCobrarHoy;
@@ -58,17 +59,41 @@ export function cobroDeHoy(datos, persona, hoyF) {
   return r;
 }
 
+// Por qué hay que cobrarle, sin el valor.
+export function motivoCobro(persona, cobro) {
+  const n = cobro.cuotas, dias = persona.diasAtraso;
+  if (!(dias > 0)) return 'Le toca hoy';
+  return n > 0 ? `Debe ${n} cuota${n === 1 ? '' : 's'}` : `Atrasado ${dias} día${dias === 1 ? '' : 's'}`;
+}
+
+export const botonesCobro = ({ id, nombre }, ids) => html`<div class="bi-botones">
+      ${boton('Abonó', { attrs: { 'data-accion': 'abono', 'data-id': id, 'aria-label': `${nombre} abonó` } })}
+      ${boton('No abonó', { variante: 'secundario', attrs: { 'data-accion': 'nopago', 'data-ids': ids.join(' '), 'aria-label': `${nombre} no abonó` } })}
+    </div>`;
+
+export async function anotarCobro(ev, el) {
+  if (el.dataset.accion === 'abono') { await abrirAbono(el.dataset.id, { soloHoy: true }); return; }
+  if (el.disabled || toqueRepetido(ev)) return;
+  el.disabled = true; // evita doble toque mientras se guarda
+  try {
+    const sinCuotas = []; // todas en una sola pregunta, no una por cuenta
+    for (const id of el.dataset.ids.split(' ')) {
+      const p = store.obtener('prestamos', id);
+      if (p?.fiado || p?.abierto) sinCuotas.push(id); else await noPago(id);
+    }
+    if (sinCuotas.length) await abrirPromesa(sinCuotas);
+  } finally { el.disabled = false; }
+}
+
 // La línea corta de cada deudor: [lo que abonó hoy, lo que sigue].
 export function lineaCliente(datos, persona, hoyF, cobro = cobroDeHoy(datos, persona, hoyF)) {
   if (persona.items.some((i) => i.noPagoHoy)) return ['', 'No abonó hoy'];
   const abono = abonosDeHoy(datos, hoyF, persona.clienteId);
   const antes = abono > 0 ? `✓ Abonó hoy ${$p(abono)}` : '';
-  if (persona.diasAtraso > 0) {
-    const n = cobro.cuotas, dias = persona.diasAtraso;
-    const debe = n > 0 ? `Debe ${n} cuota${n === 1 ? '' : 's'}` : `Atrasado ${dias} día${dias === 1 ? '' : 's'}`;
-    return [antes, `${debe}${cobro.valor > 0 ? ` · ${$p(cobro.valor)}` : ''}`];
-  }
-  if (cobro.valor > 0) return [antes, antes ? `faltan ${$p(cobro.valor)}` : `Le toca hoy · ${$p(cobro.valor)}`];
+  const promesa = !cobro.ids.length && persona.items.find((i) => i.promesa?.estado === 'espera')?.promesa;
+  if (promesa) return [antes, textoPromesa(promesa, hoyF)];
+  if (persona.diasAtraso > 0) return [antes, `${motivoCobro(persona, cobro)}${cobro.valor > 0 ? ` · ${$p(cobro.valor)}` : ''}`];
+  if (cobro.valor > 0) return [antes, antes ? `faltan ${$p(cobro.valor)}` : `${motivoCobro(persona, cobro)} · ${$p(cobro.valor)}`];
   const prox = persona.items.map((i) => i.fecha).filter((f) => f && f >= hoyF).sort()[0];
   if (!prox) return [antes, antes ? '' : 'Al día'];
   return [antes, `${antes ? '' : 'Al día · '}paga el ${formatoCorto(prox)}`];
@@ -127,10 +152,7 @@ function filaCliente(d, p, h, cobro) {
     : html`<span class="texto-2">${abono ? html`<span class="bi-abono">${abono}</span>` : ''}${abono && resto ? ' · ' : ''}${resto}</span>`}
       </span>
     </a>
-    ${hoyIds.length ? html`<div class="bi-botones">
-      ${boton('Abonó', { attrs: { 'data-accion': 'abono', 'data-id': p.clienteId, 'aria-label': `${p.nombre} abonó` } })}
-      ${boton('No abonó', { variante: 'secundario', attrs: { 'data-accion': 'nopago', 'data-ids': hoyIds.join(' '), 'aria-label': `${p.nombre} no abonó` } })}
-    </div>` : ''}
+    ${hoyIds.length ? botonesCobro({ id: p.clienteId, nombre: p.nombre }, hoyIds) : ''}
   </div>`;
 }
 
@@ -169,7 +191,9 @@ registrarPantalla('inicio', {
       montar(cont, html`<div class="pila bi-inicio">
         <div class="pila bi-lado">
           ${tarjetaCapital(d, h)}
-          ${n ? html`<p class="bi-frase">${fraseDelDia(d, filas.map((f) => f.cobro), h)}</p>` : ''}
+          ${!n ? '' : filas.some((f) => f.cobro.ids.length) || d.pagos.some((g) => g.fecha === h)
+            ? html`<a class="bi-frase" href="#/ruta"><span>${fraseDelDia(d, filas.map((f) => f.cobro), h)}</span><span class="bi-frase__ir">Ver ruta</span></a>`
+            : html`<p class="bi-frase">${fraseDelDia(d, filas.map((f) => f.cobro), h)}</p>`}
         </div>
         <section class="pila pila--chica">
           <h2 class="seccion-titulo">Cartera general${n ? ` · ${n} ${n === 1 ? 'cliente' : 'clientes'}` : ''}</h2>
@@ -199,12 +223,7 @@ registrarPantalla('inicio', {
         if (a === 'prestamo') await abrirFormPrestamo();
         else if (a === 'cuenta') await abrirFormCuenta();
         else if (a === 'importar') ir('importar');
-        else if (a === 'abono') await abrirAbono(el.dataset.id, { soloHoy: true });
-        else if (a === 'nopago') {
-          if (el.disabled || toqueRepetido(ev)) return;
-          el.disabled = true; // evita doble toque mientras se guarda
-          try { for (const id of el.dataset.ids.split(' ')) await noPago(id); } finally { el.disabled = false; }
-        }
+        else if (a === 'abono' || a === 'nopago') await anotarCobro(ev, el);
       } catch (e) { console.error('Mi negocio:', e?.message); toast('No se pudo guardar. Intenta de nuevo', { tipo: 'error' }); }
     });
     return () => { quitarClics(); quitarSync?.(); cont.removeEventListener('input', alBuscar); };

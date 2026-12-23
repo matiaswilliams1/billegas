@@ -9,7 +9,7 @@ import { generarICS, horasDeAviso } from '../core/ics.js';
 import { descargarArchivo } from '../ui/descargar.js';
 import { modulosEfectivos } from '../data/esquema.js';
 
-const VERSION_APP = '7'; // la misma de sw.js: r12-etiquetas.test.js lo revisa
+const VERSION_APP = '8'; // la misma de sw.js: r12-etiquetas.test.js lo revisa
 
 /** El archivo del recordatorio diario, para abrirlo con el calendario. También lo usa la guía. */
 export function descargarRecordatorio() {

@@ -253,6 +253,47 @@
 .bi-inicio { gap: var(--e-2); }
 .bi-lado { gap: var(--e-5); }
 .bi-lado .bi-frase { margin-top: 6px; }
+
+/* ---------- Ruta de cobro (prefijo rt-) ---------- */
+a.bi-frase { flex-wrap: wrap; min-height: 60px; color: #FFE9B8; text-decoration: none; }
+a.bi-frase::before { content: none; }
+a.bi-frase > span:first-child { flex: 1 1 11rem; }
+.bi-frase__ir { flex: none; margin-left: auto; min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: var(--r-full); background: var(--oro); color: var(--sobre-oro); font-size: var(--t-m); white-space: nowrap; }
+a.bi-frase:hover { background: rgba(235,177,58,.22); }
+a.bi-frase:active { background: var(--realce); }
+[data-pantalla="ruta"] .pantalla { max-width: 720px; }
+.rt-resumen { display: flex; flex-direction: column; gap: 10px; padding: var(--e-4); border: 1px solid var(--borde); border-radius: var(--r-l); background: var(--superficie); }
+.rt-resumen__l { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--e-2); }
+.rt-barra { height: 10px; overflow: hidden; border-radius: var(--r-full); background: var(--superficie-2); }
+.rt-barra > span { display: block; height: 100%; border-radius: var(--r-full); background: var(--oro-degradado); }
+.rt-lista { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.rt-parada { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 10px; scroll-margin: 140px 0 150px; }
+/* El camino de puntos baja de un número al siguiente. */
+.rt-parada:not(:last-child)::before { content: ""; position: absolute; left: 20px; top: 56px; bottom: -16px; border-left: 4px dotted var(--borde-campo); }
+.rt-num { position: relative; align-self: start; width: 44px; height: 44px; margin-top: 8px; display: grid; place-items: center; border: 2px solid var(--borde-boton); border-radius: 50%; background: var(--campo); color: var(--texto); font-size: 18px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+button.rt-num { padding: 0; cursor: pointer; }
+button.rt-num::after { content: ""; position: absolute; bottom: 5px; left: 50%; margin-left: -4px; border: 4px solid transparent; border-top-width: 5px; border-bottom: 0; border-top-color: currentColor; }
+.rt-parada--abierta .rt-num { border-color: var(--oro); background: var(--oro); color: var(--sobre-oro); }
+.rt-caja { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 14px; border: 1.5px solid var(--borde); border-radius: 22px; background: var(--superficie); text-align: left; color: inherit; }
+button.rt-caja { width: 100%; min-height: 68px; justify-content: center; gap: 2px; }
+button.rt-caja:hover { background: var(--superficie-2); }
+button.rt-caja:active { background: var(--realce); }
+button.rt-caja > .texto-2 { font-size: var(--t-s); overflow-wrap: anywhere; }
+.rt-caja .bi-fila__l1 { column-gap: var(--e-3); }
+.rt-caja .cifra { margin-left: auto; white-space: nowrap; }
+.rt-parada--abierta .rt-caja { border-color: var(--oro); }
+.rt-dir { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); min-height: 44px; padding: 8px 14px; border: 0; border-radius: var(--r-m); background: var(--superficie-2); color: var(--texto); text-align: left; overflow-wrap: anywhere; }
+.rt-dir:hover { background: var(--realce); }
+.rt-dir svg { flex: none; color: var(--oro-claro); }
+.rt-caja .bi-botones { padding-top: 0; }
+@media (max-width: 359px) { .rt-caja .bi-botones { grid-template-columns: 1fr 1fr; gap: var(--e-2); } }
+.rt-donde { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--e-2); align-items: end; }
+.rt-fin img { width: 140px; height: auto; }
+.rt .texto-3, .vacia__titulo, .vacia__texto { text-wrap: balance; }
+/* «Quedó de pagar»: cada día es un botón. */
+.rc2-chips { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+.rc2-chip { flex: 1 1 28%; min-height: 48px; border: 1.5px solid var(--borde-boton); }
+.rt-enlace { display: inline-flex; align-items: center; min-height: 44px; color: var(--oro-claro); overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: 4px; }
 @media (max-width: 359px) {
   .billete .cifra--xl { font-size: 38px; }
   .billete__total--largo .cifra--xl { font-size: 32px; }

@@ -4,6 +4,7 @@ import { html, montar, boton, $ } from './ui.js';
 // `donde`: se señala el primero de la lista que exista y se vea.
 export const PARADAS = [
   { donde: ['.billete'], titulo: 'Tu Capital General', texto: 'Todo lo que tienes: efectivo, bancos y cartera, que es lo que te deben. Se actualiza solo con lo que anotes.' },
+  { donde: ['a.bi-frase'], titulo: 'Tu ruta de cobro', texto: 'Toca aquí y ves a quién visitar hoy, en orden, con su dirección y el mapa.' },
   { donde: ['.bi-botones', '.bi-cliente', '.bi-inicio > section'], titulo: '¿Te pagaron?', texto: 'El día que a alguien le toca pagar salen dos botones. Si te pagó, toca «Abonó» y confirma cuánto. Si no, toca «No abonó».' },
   { donde: ['.bi-fila__cab'], titulo: 'Toca el nombre', texto: 'Ahí ves lo que debe y le escribes por WhatsApp: el mensaje ya sale escrito.' },
   { donde: ['.nav__anotar'], titulo: '+ Anotar', texto: 'Para todo lo demás: lo que prestas, lo que gastas y otra plata que te entre.' },

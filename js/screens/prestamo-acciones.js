@@ -56,9 +56,9 @@ export async function noPago(prestamoId) {
   if (!ctx) return;
   const { p, pagos, hoyF } = ctx;
   if (p.estado === 'renovado') { toast(AVISO_RENOVADO, { tipo: 'info' }); return; }
+  if (p.fiado || p.abierto) return abrirPromesa([prestamoId]); // sin cuotas: se pregunta qué día paga
   if (!puedeMarcarNoPago(p, hoyF)) {
     if (p.fechaPrimeraCuota && hoyF < p.fechaPrimeraCuota) toast(`Todavía no le toca: la primera cuota es el ${formatoCorto(p.fechaPrimeraCuota)}`, { tipo: 'info' });
-    else toast('Esta cuenta no tiene cuotas: no se marca «No abonó»', { tipo: 'info' });
     return;
   }
   const marca = estadoPrestamo(p, pagos, hoyF).marcaHoy;
@@ -92,7 +92,7 @@ async function guardarPromesa(prestamoIds, fecha) {
   } } });
 }
 
-const bloquePromesa = (hoyF) => html`
+const bloquePromesa = (hoyF, sinCuotas) => html`
   <div class="pila pila--chica" data-promesa>
     <div class="rc2-chips" role="group" aria-label="¿Cuándo quedó de pagar?">
       ${opcionesPromesa(hoyF).map((o) => html`<button type="button" class="chip rc2-chip" data-fecha="${o.fecha}">${o.texto}</button>`)}
@@ -102,7 +102,7 @@ const bloquePromesa = (hoyF) => html`
       ${campoFecha({ nombre: 'fechaPromesa', etiqueta: '¿Qué día?', valor: '', min: sumarDias(hoyF, 1) })}
       ${boton('Anotar fecha', { variante: 'secundario', attrs: { 'data-anotar': '1' } })}
     </div>
-    <p class="texto-3">Es solo una nota: la cuota y el recargo no cambian.</p>
+    <p class="texto-3">${sinCuotas ? 'Ese día vuelve a salir para cobrarle.' : 'Es solo una nota: la cuota y el recargo no cambian.'}</p>
   </div>`;
 
 function conectarPromesa(caja, prestamoIds, alTerminar) {
@@ -136,7 +136,7 @@ export function abrirPromesa(prestamoIds) {
     titulo: 'Quedó de pagar',
     contenido: html`<form class="pila" novalidate>
       <p class="texto-2">${store.obtener('clientes', ps[0].clienteId)?.nombre || 'Cliente'}${actual ? html` · ${textoPromesa(actual, hoyF)}` : ''}</p>
-      ${bloquePromesa(hoyF)}
+      ${bloquePromesa(hoyF, ps.every((p) => p.fiado || p.abierto))}
       ${actual ? boton('Quitar promesa', { variante: 'texto', attrs: { 'data-quitar': '1' } }) : ''}
     </form>`,
   }, (el, cerrar) => {

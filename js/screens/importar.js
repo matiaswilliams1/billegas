@@ -11,6 +11,7 @@ import { calcularPorcentaje, fechaCierre } from '../core/prestamos.js';
 import { analizarNota, prestamoDesdeFila, cuentaDesdeFila, normalizarNombre, moraImportar } from '../core/nota.js';
 import { pintar, TIPOS_CUENTA, hojaForm, alEnviar, pausa } from './cuentas.js';
 import { avisoConDeshacer } from './inventario.js';
+import { camposDireccion, cambioDireccion } from './clientes.js';
 import * as anotar from '../core/anotar.js';
 
 registrarPantalla('importar', { titulo: 'Pegar mi lista', pestaña: 'ajustes', atras: 'ajustes', vivo: false, render: paso1 });
@@ -233,7 +234,7 @@ async function guardar(raiz, res, btn) {
   ir('inicio');
 }
 
-const crearCliente = (nombre, telefono = '') => store.crear('clientes', { nombre, telefono, cedula: '', direccion: '', fiador: null, notas: '', calificacion: null });
+const crearCliente = (nombre, telefono = '', donde = {}) => store.crear('clientes', { nombre, telefono, cedula: '', direccion: '', fiador: null, notas: '', calificacion: null, ...donde });
 
 // ---------- «Ya me debía» ----------
 
@@ -276,6 +277,7 @@ export function abrirYaMeDebia({ id = null } = {}) {
       <form class="pila" novalidate>
         ${campoTexto({ nombre: 'nombre', etiqueta: 'Nombre', valor: cli?.nombre || '', requerido: true, attrs: { autocomplete: 'off', maxlength: '60' } })}
         ${campoTexto({ nombre: 'telefono', etiqueta: 'Celular, para escribirle por WhatsApp', valor: cli?.telefono || '', tipo: 'tel', placeholder: '300 123 4567' })}
+        ${camposDireccion(cli)}
         ${campoDinero({ nombre: 'saldo', etiqueta: '¿Cuánto te debe hoy?', valor: viejo?.totalDevolver ?? null, requerido: true })}
         <div class="ym-frec">${segmentado({ nombre: 'frecuencia', etiqueta: '¿Cada cuánto te paga?', valor: frecIni, opciones: [{ valor: 'diaria', texto: 'Diario' }, { valor: 'semanal', texto: 'Semanal' }, { valor: 'quincenal', texto: 'Quincenal' }, { valor: 'mensual', texto: 'Mensual' }, { valor: 'abierto', texto: 'Cuando pueda' }] })}</div>
         <div data-cuota>${campoDinero({ nombre: 'cuota', etiqueta: '¿Cuánto te paga cada vez?', valor: viejo && !viejo.abierto ? viejo.valorCuota : null, requerido: true })}</div>
@@ -325,6 +327,7 @@ export function abrirYaMeDebia({ id = null } = {}) {
       const c = leer();
       const nombre = F('nombre').value.trim();
       const telefono = F('telefono').value.replace(/\D/g, '');
+      const donde = { direccion: F('direccion').value, ciudad: F('ciudad').value };
       const abierto = c.frecuencia === 'abierto';
       const errores = {};
       if (!nombre) errores.nombre = 'Escribe el nombre';
@@ -342,9 +345,12 @@ export function abrirYaMeDebia({ id = null } = {}) {
       const mismo = store.datos().clientes.find((x) => x.id !== viejo?.clienteId && normalizarNombre(x.nombre) === clave);
       let cliente = mismo || (viejo ? cli : null);
       const nuevoCliente = !cliente;
-      if (nuevoCliente) cliente = await crearCliente(nombre, telefono);
-      else if (viejo && !mismo) await store.actualizar('clientes', cliente.id, { nombre, telefono });
-      else if (telefono && !cliente.telefono) await store.actualizar('clientes', cliente.id, { telefono });
+      if (nuevoCliente) cliente = await crearCliente(nombre, telefono, cambioDireccion(null, donde));
+      else if (viejo && !mismo) await store.actualizar('clientes', cliente.id, { nombre, telefono, ...cambioDireccion(cliente, donde) });
+      else { // al que ya existía solo se le completa lo que le falte
+        const falta = { ...(telefono && !cliente.telefono && { telefono }), ...(donde.direccion.trim() && !cliente.direccion && cambioDireccion(cliente, donde)) };
+        if (Object.keys(falta).length) await store.actualizar('clientes', cliente.id, falta);
+      }
       const p = deudaQueYaVenia(c, { hoy: desde, clienteId: cliente.id, ajustes: aj });
 
       if (!viejo) {

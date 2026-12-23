@@ -115,7 +115,7 @@ function renderCliente(cont, { id } = {}) {
         ${cal ? etiqueta(`${cal.texto}`, cal.tono) : ''}
         ${dato('Teléfono', formatoTelefono(c.telefono))}
         ${dato('Cédula', c.cedula)}
-        ${dato('Dirección o barrio', c.direccion)}
+        ${dato('Dirección', lugarMapa(c) ? html`<a class="rt-enlace" href="${enlaceMapa([lugarMapa(c)])}" target="_blank" rel="noopener">${[c.direccion, c.ciudad].map(limpio).filter(Boolean).join(', ') || 'Ver en el mapa'}</a>` : '')}
         ${dato('Fiador o codeudor', c.fiador ? [c.fiador.nombre, c.fiador.telefono, c.fiador.cedula].filter(Boolean).join(' · ') : '')}
         ${dato('Notas', c.notas)}
         ${fotos.length ? html`<div class="p-fotos">${fotos.map((f) => html`
@@ -243,6 +243,82 @@ async function verFoto(fotoId) {
   return h;
 }
 
+// ---------- Dirección ----------
+
+const limpio = (t) => String(t || '').trim();
+
+export function camposDireccion(c) {
+  const ciudad = c?.ciudad || [...store.datos().clientes].reverse().find((x) => x.ciudad)?.ciudad || '';
+  return html`<div class="rt-donde">
+    ${campoTexto({ nombre: 'direccion', etiqueta: 'Dirección, para la ruta', valor: c?.direccion || '', placeholder: 'Calle 10 # 4-5', attrs: { autocomplete: 'off', maxlength: '120' } })}
+    ${campoTexto({ nombre: 'ciudad', etiqueta: 'Ciudad', valor: ciudad, placeholder: 'Cali', attrs: { autocomplete: 'off', maxlength: '40' } })}
+  </div>`;
+}
+
+/** Lo que se guarda. Si cambia una dirección ya escrita, el punto viejo no sirve (pudo mudarse). */
+export function cambioDireccion(c, v) {
+  const direccion = limpio(v.direccion);
+  const ciudad = direccion ? limpio(v.ciudad) : '';
+  const antes = limpio(c?.direccion);
+  // Ponerle ciudad a quien no tenía no es mudarse: la hoja la llena sola y borraría el punto sin querer.
+  const cambio = !!antes && (antes !== direccion || (!!limpio(c.ciudad) && limpio(c.ciudad) !== ciudad));
+  return { direccion, ciudad, ...(cambio && { ubicacion: null }) };
+}
+
+/** Lo que se le manda a Google Maps: el punto guardado o la dirección escrita. */
+export function lugarMapa(c) {
+  if (c?.ubicacion) return `${c.ubicacion.lat},${c.ubicacion.lng}`;
+  const direccion = limpio(c?.direccion);
+  return direccion ? [direccion, limpio(c.ciudad), 'Colombia'].filter(Boolean).join(', ') : '';
+}
+
+/** Google Maps desde donde esté la persona hasta el último lugar, pasando por los demás (máximo 10, el límite de Google). */
+export function enlaceMapa(lugares) {
+  const l = lugares.slice(0, 10).map((d) => encodeURIComponent(String(d).replace(/\|/g, ' ').trim()));
+  const destino = l.pop();
+  return `https://www.google.com/maps/dir/?api=1&destination=${destino}${l.length ? `&waypoints=${l.join('%7C')}` : ''}`;
+}
+
+export function abrirDireccion(id) {
+  const c = store.obtener('clientes', id);
+  if (!c || c.deleted) return Promise.resolve(null);
+  return hojaForm({
+    titulo: `¿Dónde queda ${c.nombre}?`,
+    contenido: html`<form class="pila" novalidate>
+      ${globalThis.navigator?.geolocation ? html`<div class="pila pila--chica">
+        ${boton('Estoy aquí: guardar este punto', { bloque: true, icono: 'mapa', attrs: { 'data-aqui': '1', autofocus: true } })}
+        <p class="campo__ayuda centro">${c.ubicacion ? 'Ya tiene el punto guardado. Tócalo para cambiarlo.' : 'Hazlo en la puerta: es lo más exacto.'}</p>
+      </div>` : ''}
+      ${camposDireccion(c)}
+      ${boton('Guardar', { tipo: 'submit', variante: 'secundario', bloque: true })}
+    </form>`,
+  }, (el, cerrar) => {
+    alEnviar($('form', el), async (v) => {
+      await store.actualizar('clientes', id, cambioDireccion(c, v));
+      toast('Dirección guardada', { tipo: 'ok' });
+      cerrar(id);
+    });
+    const aqui = $('[data-aqui]', el);
+    aqui?.addEventListener('click', () => {
+      const antes = aqui.innerHTML;
+      aqui.disabled = true;
+      aqui.textContent = 'Buscando tu ubicación…';
+      const fallo = (mensaje) => { aqui.disabled = false; aqui.innerHTML = antes; toast(mensaje, { tipo: 'error' }); };
+      navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+        if (!el.isConnected) return; // cerraron la hoja: no se guarda nada
+        if (coords.accuracy > 100) { fallo('Tu ubicación no es exacta aquí. Hazlo en la calle, con el celular.'); return; }
+        try {
+          await store.actualizar('clientes', id, { ubicacion: { lat: Number(coords.latitude.toFixed(6)), lng: Number(coords.longitude.toFixed(6)) } });
+          toast('Punto guardado', { tipo: 'ok' });
+          cerrar(id);
+        } catch (e) { fallo('No se pudo guardar. Intenta de nuevo'); }
+      }, (e) => {
+        if (el.isConnected) fallo(e.code === 1 ? 'Falta el permiso de ubicación. Actívalo en los ajustes del navegador.' : 'No se pudo leer tu ubicación. Intenta otra vez.');
+      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+    });
+  });
+}
+
 // ---------- Formulario ----------
 
 export function abrirFormCliente({ id = null } = {}) {
@@ -254,10 +330,10 @@ export function abrirFormCliente({ id = null } = {}) {
       <form class="pila" novalidate>
         ${campoTexto({ nombre: 'nombre', etiqueta: 'Nombre', valor: c?.nombre || '', requerido: true })}
         ${campoTexto({ nombre: 'telefono', etiqueta: 'Celular, para escribirle por WhatsApp', valor: c?.telefono || '', tipo: 'tel', placeholder: '300 123 4567' })}
+        ${camposDireccion(c)}
         <details class="detalles"><summary>Más datos</summary><div class="detalles__cuerpo pila">
           ${segmentado({ nombre: 'trato', etiqueta: 'Cómo saludarlo en los mensajes', valor: c?.trato || '', opciones: [{ valor: '', texto: 'Por su nombre' }, { valor: 'don', texto: 'Don' }, { valor: 'dona', texto: 'Doña' }, { valor: 'empresa', texto: 'Empresa' }] })}
           ${campoTexto({ nombre: 'cedula', etiqueta: 'Cédula o documento', valor: c?.cedula || '' })}
-          ${campoTexto({ nombre: 'direccion', etiqueta: 'Dirección o barrio', valor: c?.direccion || '' })}
           ${segmentado({ nombre: 'calificacion', etiqueta: 'Calificación', valor: c?.calificacion || '', opciones: [{ valor: '', texto: 'Sin calificar' }, { valor: 'bueno', texto: 'Bueno' }, { valor: 'regular', texto: 'Regular' }, { valor: 'malo', texto: 'Malo' }] })}
           ${campoTexto({ nombre: 'fiadorNombre', etiqueta: 'Fiador o codeudor: nombre', valor: fi.nombre || '' })}
           ${campoTexto({ nombre: 'fiadorTelefono', etiqueta: 'Teléfono del fiador', valor: fi.telefono || '', tipo: 'tel' })}
@@ -276,7 +352,7 @@ export function abrirFormCliente({ id = null } = {}) {
         trato: v.trato || '',
         telefono: String(v.telefono || '').replace(/\D/g, ''),
         cedula: v.cedula || '',
-        direccion: v.direccion || '',
+        ...cambioDireccion(c, v),
         fiador: v.fiadorNombre || v.fiadorTelefono || v.fiadorCedula
           ? { nombre: v.fiadorNombre || '', telefono: String(v.fiadorTelefono || '').replace(/\D/g, ''), cedula: v.fiadorCedula || '' } : null,
         notas: v.notas || '',
