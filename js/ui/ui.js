@@ -50,6 +50,12 @@ const A = (attrs) => new HtmlSeguro(atr(attrs));
 export const $ = (sel, raiz = document) => raiz.querySelector(sel);
 export const $$ = (sel, raiz = document) => Array.from(raiz.querySelectorAll(sel));
 
+// Volver a cargar la app sin repetir la animación de entrada (la lee intro.js).
+export function recargar() {
+  try { sessionStorage.setItem('billegas.recarga', '1'); } catch { /* sin permiso para guardar: la animación sale otra vez */ }
+  location.reload();
+}
+
 export function delegar(raiz, evento, selector, fn) {
   const manejador = (ev) => {
     const objetivo = ev.target instanceof Element ? ev.target.closest(selector) : null;

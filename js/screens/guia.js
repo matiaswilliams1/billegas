@@ -35,7 +35,7 @@ registrarPantalla('guia', {
   render(cont) {
     let n = 0;
     montar(cont, html`<div class="n-guia"><form class="pila pila--grande" novalidate>
-      <div><h1 class="logo">Billega<b>$</b></h1><p class="texto-2">¿Cuánta plata tienes hoy? Con esto sale tu Capital General.</p></div>
+      <div><h1 class="logo"><img src="./icons/logo.svg" alt="Billega$"></h1><p class="texto-2">¿Cuánta plata tienes hoy? Con esto sale tu Capital General.</p></div>
       ${campoDinero({ nombre: 'efectivo', etiqueta: 'En efectivo' })}
       <div class="pila" data-bancos>${filaBanco(n)}</div>
       ${boton('Agregar otro banco', { variante: 'texto', attrs: { 'data-mas-banco': true } })}

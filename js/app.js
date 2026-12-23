@@ -4,7 +4,7 @@ import * as sync from './data/sync.js';
 import * as auth from './data/auth.js';
 import * as registro from './modulos/registro.js';
 import { iniciarRouter, alCambiarRuta, repintar, atras } from './ui/router.js';
-import { html, montar, icono, $, $$, toast, delegar } from './ui/ui.js';
+import { html, montar, icono, $, $$, toast, delegar, recargar } from './ui/ui.js';
 
 // Pantallas y módulos se cargan por separado con import(): si uno falla, el resto de la app sigue.
 const PANTALLAS = [
@@ -30,7 +30,7 @@ function registrarSW() {
   navigator.serviceWorker.register('./sw.js').catch((e) => console.error('No se pudo registrar el service worker:', e?.message));
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!habiaControlador) return; // primera instalación: nada que actualizar
-    toast('Hay una versión nueva de Billega$', { duracion: 15000, accion: { texto: 'Actualizar', alTocar: () => location.reload() } });
+    toast('Hay una versión nueva de Billega$', { duracion: 15000, accion: { texto: 'Actualizar', alTocar: recargar } });
   });
 }
 
@@ -38,7 +38,7 @@ function pintarEsqueleto(conIndicador) {
   montar($('#barra'), html`
     <div class="barra__in">
       <button type="button" class="btn btn--texto btn--icono" id="btn-atras" aria-label="Volver" hidden>${icono('atras')}</button>
-      <span class="logo" id="logo" aria-label="Billega$">Billega<b>$</b></span>
+      <span class="logo" id="logo"><img src="./icons/logo.svg" alt="Billega$"></span>
       <h1 class="barra__titulo" id="titulo-barra"></h1>
       ${conIndicador ? html`<button type="button" class="pill pill--off" id="indicador"></button>
       <a class="btn btn--texto btn--icono n-boton-ajustes" id="btn-ajustes" href="#/ajustes" aria-label="Ajustes">${icono('engranaje', { tam: 24 })}</a>` : ''}
@@ -120,7 +120,7 @@ function mostrarFallo(mensaje) { // mensaje: texto o lista de párrafos
       ${[].concat(mensaje).map((m) => html`<p class="vacia__texto">${m}</p>`)}
       <button type="button" class="btn btn--primario">Volver a intentar</button>
     </div></div>`);
-  $('#vista .btn').addEventListener('click', () => location.reload());
+  $('#vista .btn').addEventListener('click', recargar);
 }
 
 async function cargarTodo() {

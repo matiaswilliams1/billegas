@@ -92,15 +92,15 @@ function paso2(cont, res, texto) {
 
       <div class="pila pila--chica">
         <div class="seccion-titulo">Cuentas (${res.cuentas.length})</div>
-        ${res.cuentas.length ? html`<div class="p-tabla-scroll"><table class="tabla tabla--editable">
+        ${res.cuentas.length ? html`<div class="p-tabla-scroll"><table class="tabla tabla--editable im-tabla">
           <thead><tr><th>✓</th><th>Nombre</th><th>Tipo</th><th>Saldo</th></tr></thead>
           <tbody>${res.cuentas.map((c, i) => {
             const dup = existentes.has(normalizarNombre(c.nombre));
             return html`<tr data-fila="cuenta" data-i="${i}">
-              <td><input type="checkbox" data-c="incluir" aria-label="Incluir" ${dup ? '' : crudo('checked')}></td>
-              <td><input class="campo__control" data-c="nombre" value="${c.nombre}" aria-label="Nombre de la cuenta">${dup ? html`<div class="texto-3">Ya tienes una cuenta así</div>` : ''}</td>
-              <td><select class="campo__control" data-c="tipo" aria-label="Tipo">${opciones(TIPOS_CUENTA, c.tipo)}</select></td>
-              <td><input class="campo__control" data-c="saldo" data-dinero inputmode="numeric" value="${formatoMiles(c.saldo)}" aria-label="Saldo"></td>
+              <td data-etiqueta="Incluir"><input type="checkbox" data-c="incluir" aria-label="Incluir" ${dup ? '' : crudo('checked')}></td>
+              <td data-etiqueta="Nombre"><input class="campo__control" data-c="nombre" value="${c.nombre}" aria-label="Nombre de la cuenta">${dup ? html`<div class="texto-3">Ya tienes una cuenta así</div>` : ''}</td>
+              <td data-etiqueta="Tipo"><select class="campo__control" data-c="tipo" aria-label="Tipo">${opciones(TIPOS_CUENTA, c.tipo)}</select></td>
+              <td data-etiqueta="Saldo"><input class="campo__control" data-c="saldo" data-dinero inputmode="numeric" value="${formatoMiles(c.saldo)}" aria-label="Saldo"></td>
             </tr>`;
           })}</tbody></table></div>` : html`<p class="texto-2">No encontré cuentas.</p>`}
       </div>

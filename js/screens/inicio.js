@@ -106,6 +106,7 @@ function tarjetaCapital(d, h) {
   const { total, filas } = filasCapital(d, h);
   const hayProductos = d.productos.some((p) => !p.deleted);
   return html`<div class="pila pila--chica"><section class="billete" aria-label="Capital General">
+    <img class="capital__chonchito" src="./icons/chonchito.webp" alt="">
     <div class="billete__rotulo">Capital General</div>
     <div class="billete__total${$p(total).length > 11 ? ' billete__total--largo' : ''}" data-clave="total">${cifra(total, { tam: 'xl', signo: total < 0 })}</div>
     <dl class="billete__pie">${filas.map(([n, v]) => html`<div><dt>${n}</dt><dd data-clave="${n}">${$p(v)}</dd></div>`)}</dl>
@@ -162,10 +163,12 @@ registrarPantalla('inicio', {
       const filas = q.personas.map((p) => ({ p, cobro: cobroDeHoy(d, p, h) })).sort((a, b) => !!b.cobro.ids.length - !!a.cobro.ids.length);
       const deben = new Set(q.personas.map((p) => p.clienteId));
       const sinDeuda = d.clientes.filter((c) => !deben.has(c.id)).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
-      montar(cont, html`<div class="pila pila--grande">
-        ${tarjetaCapital(d, h)}
-        <section class="pila pila--chica">
+      montar(cont, html`<div class="pila bi-inicio">
+        <div class="pila bi-lado">
+          ${tarjetaCapital(d, h)}
           ${n ? html`<p class="bi-frase">${fraseDelDia(d, filas.map((f) => f.cobro), h)}</p>` : ''}
+        </div>
+        <section class="pila pila--chica">
           <h2 class="seccion-titulo">Cartera general${n ? ` · ${n} ${n === 1 ? 'cliente' : 'clientes'}` : ''}</h2>
           ${n > 8 ? html`<input type="search" class="campo__control" data-buscar placeholder="Buscar cliente" aria-label="Buscar cliente" value="${busqueda}">` : ''}
           ${n ? html`<div class="lista">${filas.map(({ p, cobro }) => filaCliente(d, p, h, cobro))}</div>`

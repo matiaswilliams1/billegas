@@ -1,6 +1,6 @@
 // Billega$ — ajustes: cuenta de Google, letra grande, inventario, recordatorio y copias.
 import { registrarPantalla } from '../ui/router.js';
-import { html, montar, delegar, boton, fila, campoTexto, abrirHoja, confirmar, toast, $ } from '../ui/ui.js';
+import { html, montar, delegar, boton, fila, campoTexto, abrirHoja, confirmar, toast, $, recargar } from '../ui/ui.js';
 import * as store from '../data/store.js';
 import * as auth from '../data/auth.js';
 import { hoy, sumarDias } from '../core/fechas.js';
@@ -8,7 +8,7 @@ import { generarICS, horasDeAviso } from '../core/ics.js';
 import { descargarArchivo } from '../ui/descargar.js';
 import { modulosEfectivos } from '../data/esquema.js';
 
-const VERSION_APP = '3'; // la misma de sw.js: r12-etiquetas.test.js lo revisa
+const VERSION_APP = '4'; // la misma de sw.js: r12-etiquetas.test.js lo revisa
 
 // «última copia en Drive: hoy 8:14 a. m.» (hora de Bogotá).
 function ultimaCopia() {
@@ -148,13 +148,13 @@ registrarPantalla('ajustes', {
           if (!ok) return;
           await auth.cerrarSesion();
           history.replaceState(null, '', `${location.pathname}${location.search}#/entrada`);
-          location.reload();
+          recargar();
         } else if (a === 'salir-prueba') {
           const ok = await confirmar({ titulo: '¿Salir del modo de prueba?', mensaje: 'Tus datos de prueba se quedan en este celular o computador. Puedes volver al modo de prueba cuando quieras.', aceptar: 'Salir' });
           if (!ok) return;
           localStorage.removeItem('billegas.modo');
           history.replaceState(null, '', `${location.pathname}${location.search}#/entrada`);
-          location.reload();
+          recargar();
         } else if (a === 'borrar-datos') {
           const n = store.pendientes();
           const modo = localStorage.getItem('billegas.modo');
@@ -164,7 +164,7 @@ registrarPantalla('ajustes', {
           const ok = await confirmar({ titulo: '¿Borrar los datos de este celular o computador?', mensaje: aviso, aceptar: 'Borrar datos', peligro: true });
           if (!ok) return;
           await store.borrarDatosDeEsteAparato();
-          location.reload();
+          recargar();
         }
       } catch (e) {
         console.error('Ajustes:', e?.message);
