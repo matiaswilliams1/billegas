@@ -38,7 +38,11 @@ function mostrar() {
     intro.classList.add('intro--sale');
     setTimeout(() => intro.remove(), 500);
     // El video queda guardado para que la próxima vez abra de una, también sin internet.
-    navigator.serviceWorker?.ready.then(async () => { if (!(await caches.match(archivo))) await fetch(archivo); }).catch(() => {});
+    navigator.serviceWorker?.ready.then(async () => {
+      // La primera vez, la app puede terminar de instalarse después de la animación: sin esperar esto, el video no quedaría guardado.
+      if (!navigator.serviceWorker.controller) await new Promise((r) => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }));
+      if (!(await caches.match(archivo))) await fetch(archivo);
+    }).catch(() => {});
   };
   const seguir = () => {
     if (!viva) return;

@@ -1,5 +1,5 @@
 // Billega$ — service worker. Cambiar VERSION en cada publicación (billegas-v4, v5…; también en ajustes.js).
-const VERSION = 'billegas-v5';
+const VERSION = 'billegas-v6';
 
 const ARCHIVOS = [
   './', './index.html', './manifest.webmanifest', './config.js',
@@ -48,6 +48,12 @@ async function pedazo(req, guardado) {
   return new Response(todo.slice(a, b + 1), { status: 206, headers: { 'Content-Type': todo.type, 'Content-Length': b - a + 1, 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${a}-${b}/${todo.size}` } });
 }
 
+// Chrome a veces entrega el video completo marcado como pedazo (206), y así no se deja guardar: se marca como completo.
+function completo(resp) {
+  const [, fin, total] = /^bytes 0-(\d+)\/(\d+)$/.exec(resp.headers.get('Content-Range')) || [];
+  return resp.status === 206 && Number(fin) + 1 === Number(total) ? new Response(resp.body, { headers: { 'Content-Type': resp.headers.get('Content-Type') } }) : resp;
+}
+
 self.addEventListener('fetch', (ev) => {
   const req = ev.request;
   if (req.method !== 'GET') return;
@@ -62,7 +68,7 @@ self.addEventListener('fetch', (ev) => {
     if (guardado) return req.headers.has('range') ? pedazo(req, guardado) : guardado;
     try {
       // El video cambia sin cambiar de nombre: se confirma con el servidor para no guardar uno viejo. Los pedazos van tal cual (el iPhone los exige).
-      const resp = await fetch(req, req.headers.has('range') ? undefined : { cache: 'no-cache' });
+      const resp = req.headers.has('range') ? await fetch(req) : completo(await fetch(req, { cache: 'no-cache' }));
       if (resp.status === 200) { const c = await caches.open(VERSION); c.put(req, resp.clone()); }
       return resp;
     } catch {
