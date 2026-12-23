@@ -4,7 +4,7 @@ import {
   html, $, toast, confirmar, celebrar, mostrarErrores, boton, campoDinero, campoFecha, campoArea, selector, etiqueta, errorCampo,
 } from '../ui/ui.js';
 import { formatoPesos, leerPesos, revisarPesos } from '../core/dinero.js';
-import { enlaceWhatsAppLibre, textoAbono, textoNoAbono } from '../core/clientes.js';
+import { enlaceWhatsAppLibre, loQueDebe, resumenDebe, textoAbono, textoNoAbono } from '../core/clientes.js';
 import { esFechaValida, formatoCorto, hoy, sumarDias } from '../core/fechas.js';
 import { estadoPrestamo, pagoSugerido, validarPago, marcarPerdida, cuentaParaCobro as cuentaCobroDe, crearPago, crearNoPago, crearDescuento, puedeMarcarNoPago } from '../core/prestamos.js';
 import { promesaVigente, textoPromesa, cuandoPromesa, opcionesPromesa } from '../core/promesa.js';
@@ -33,12 +33,22 @@ const AVISO_RENOVADO = 'Este préstamo ya se renovó; borra primero el préstamo
 
 /** Botón del aviso para contarle al cliente: recibo del abono o, sin valor, que hoy no abonó. */
 function avisarCliente(prestamoId, valor = null) {
-  const { p, pagos, hoyF } = contexto(prestamoId);
+  const { d, p, pagos, hoyF } = contexto(prestamoId);
   const c = store.obtener('clientes', p.clienteId);
   if (!c) return undefined;
   const est = estadoPrestamo(p, pagos, hoyF);
-  const texto = valor == null ? textoNoAbono({ nombre: c.nombre, trato: c.trato, est }) : textoAbono({ nombre: c.nombre, trato: c.trato, valor, resta: est.saldo, est });
+  const { total } = loQueDebe(d, c.id, hoyF); // si debe algo más, el mensaje lo dice
+  const texto = valor == null ? textoNoAbono({ nombre: c.nombre, trato: c.trato, est, total, debe: resumenDebe(d, c.id, hoyF) }) : textoAbono({ nombre: c.nombre, trato: c.trato, valor, resta: est.saldo, total, est });
   return { texto: 'Avisar por WhatsApp', url: enlaceWhatsAppLibre(c.telefono, texto) };
+}
+
+/** Aviso del último abono: qué terminó de pagar y, si es préstamo y se sabe lo entregado, cuánto dejó. */
+export function textoTermino(datos, p, hoyF) {
+  const nombre = datos.clientes.find((c) => c.id === p.clienteId)?.nombre || 'El cliente';
+  const debeOtro = datos.prestamos.some((x) => x.id !== p.id && x.clienteId === p.clienteId && (x.estado || 'activo') === 'activo' && estadoPrestamo(x, datos.pagos, hoyF).saldo > 0);
+  const venta = p.fiado || p.origen === 'venta'; // lo ganado en una venta depende del costo: aquí no se calcula
+  const gano = venta || !(p.entregado > 0) ? 0 : estadoPrestamo(p, datos.pagos, hoyF).pagado - p.entregado - (p.arrastre || 0);
+  return `¡${nombre} terminó de pagar${debeOtro ? (venta ? ' esta venta' : ' este préstamo') : ''}!${gano > 0 ? ` Ganaste ${formatoPesos(gano)}` : ''}`;
 }
 
 export async function noPago(prestamoId) {
@@ -234,8 +244,12 @@ export async function abrirPagar(prestamoId, { pagoId = null, valor = null, fech
           if (marca) await store.actualizar('pagos', marca.id, { deleted: false });
           toast('Listo, se deshizo');
         } };
-        if (queda === 0) celebrar('¡Terminó de pagar!');
-        toast(`Abonó ${formatoPesos(v.valor)} · ${queda === 0 ? 'ya no debe nada' : `queda debiendo ${formatoPesos(queda)}`}`, { tipo: 'ok', duracion: 8000, enlace: avisarCliente(prestamoId, v.valor), accion: deshacer });
+        const opciones = { tipo: 'ok', duracion: 8000, enlace: avisarCliente(prestamoId, v.valor), accion: deshacer };
+        if (queda === 0) celebrar(textoTermino(store.datos(), p, hoyF), { ...opciones, tipo: 'fin' });
+        else {
+          const { total } = loQueDebe(store.datos(), p.clienteId, hoyF);
+          toast(`Abonó ${formatoPesos(v.valor)} · queda debiendo ${formatoPesos(queda)}${total > queda ? ` (en total ${formatoPesos(total)})` : ''}`, opciones);
+        }
         cerrar(c.id);
       }
     });

@@ -7,7 +7,7 @@ import { hoy, formatoCorto, formatoFecha } from '../core/fechas.js';
 import { estadoPrestamo, lineaCuentaAbierta } from '../core/prestamos.js';
 import { porDevolver } from '../core/inventario.js';
 import {
-  loQueDebe, enlaceWhatsApp, enlaceWhatsAppLibre, textoRecordatorio, fechaDeCobro, quienMeDebe, historialCliente,
+  loQueDebe, enlaceWhatsAppLibre, quienMeDebe, historialCliente,
   textoEstadoCuenta, textoCobroPersona, formatoTelefono, resumenDebe, fotosHuerfanas,
 } from '../core/clientes.js';
 import { pintar, hojaForm, alEnviar, pausa } from './cuentas.js';
@@ -15,7 +15,6 @@ import { abrirFormPrestamo } from './prestamo-form.js';
 import { etiquetaEstado } from './prestamos.js';
 import { abrirAbono, abrirPromesa } from './prestamo-acciones.js';
 
-export { enlaceWhatsApp, textoRecordatorio, fechaDeCobro };
 
 const CALIFICACIONES = {
   bueno: { texto: 'Bueno', tono: 'ok' },

@@ -277,8 +277,8 @@ export async function confirmar({ titulo = '¿Seguro?', mensaje = '', aceptar = 
 }
 
 // ---------- Celebración ----------
-export function celebrar(mensaje = '¡Registrado!') {
-  toast(mensaje, { tipo: 'ok' });
+export function celebrar(mensaje = '¡Registrado!', opciones = {}) {
+  toast(mensaje, { tipo: 'ok', ...opciones });
   try { navigator.vibrate?.(15); } catch { /* sin vibración */ }
 }
 

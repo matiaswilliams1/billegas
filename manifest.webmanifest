@@ -1,7 +1,7 @@
 {
   "name": "Billega$",
-  "short_name": "Billegas",
-  "description": "Tu negocio en orden: préstamos, ventas y capital general.",
+  "short_name": "Billega$",
+  "description": "Quién te debe, cuánto y cuándo: préstamos, ventas y capital general.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -10,7 +10,7 @@ import { capitalTotal } from '../core/capital.js';
 import { quienMeDebe } from '../core/clientes.js';
 import { estadoPrestamo, cuotasQueDebe } from '../core/prestamos.js';
 import { valorInventario } from '../core/inventario.js';
-import { abrirFormCuenta } from './cuentas.js';
+import { abrirFormCuenta, iniciales } from './cuentas.js';
 import { abrirFormPrestamo } from './prestamo-form.js';
 import { abrirAbono, noPago } from './prestamo-acciones.js';
 
@@ -33,19 +33,73 @@ export function filasCapital(datos, hoyF) {
   };
 }
 
-// La línea corta de cada deudor.
-export function lineaCliente(datos, persona, hoyF) {
-  if (persona.items.some((i) => i.noPagoHoy)) return 'No abonó hoy';
-  if (persona.diasAtraso > 0) {
-    const n = persona.items.filter((i) => i.diasAtraso > 0).reduce((s, i) => {
-      const p = datos.prestamos.find((x) => x.id === i.id);
-      return s + (p && !p.abierto && !p.fiado ? cuotasQueDebe(estadoPrestamo(p, datos.pagos, hoyF)) : 0);
-    }, 0);
-    return n > 0 ? `Debe ${n} cuota${n === 1 ? '' : 's'}` : `Atrasado ${persona.diasAtraso} día${persona.diasAtraso === 1 ? '' : 's'}`;
+// Lo que entró hoy en abonos: de todos o de un solo cliente.
+export function abonosDeHoy(datos, hoyF, clienteId = null) {
+  const suyos = new Set(datos.prestamos.filter((p) => !p.deleted && (!clienteId || p.clienteId === clienteId)).map((p) => p.id));
+  return datos.pagos.filter((g) => !g.deleted && g.tipo === 'pago' && g.fecha === hoyF && suyos.has(g.prestamoId)).reduce((s, g) => s + g.valor, 0);
+}
+
+// Lo que se le puede cobrar hoy: lo vencido más la cuota de hoy, sin contar a quien ya dijo que no.
+export function cobroDeHoy(datos, persona, hoyF) {
+  const r = { ids: [], valor: 0, cuotas: 0 };
+  let sinCuotas = false;
+  for (const i of persona.items) {
+    const p = datos.prestamos.find((x) => x.id === i.id);
+    if (!p) continue;
+    const est = estadoPrestamo(p, datos.pagos, hoyF);
+    const abierto = p.abierto || p.fiado;
+    const toca = abierto ? !!p.fechaCobro && p.fechaCobro <= hoyF : est.aCobrarHoy > 0;
+    if (!toca || est.marcaHoy?.tipo === 'nopago') continue;
+    r.ids.push(p.id);
+    r.valor += abierto ? est.saldo : est.aCobrarHoy;
+    if (abierto) sinCuotas = true; else r.cuotas += cuotasQueDebe(est);
   }
+  if (sinCuotas) r.cuotas = 0; // mezclado con un fiado, «debe N cuotas» no explicaría el valor
+  return r;
+}
+
+// La línea corta de cada deudor: [lo que abonó hoy, lo que sigue].
+export function lineaCliente(datos, persona, hoyF, cobro = cobroDeHoy(datos, persona, hoyF)) {
+  if (persona.items.some((i) => i.noPagoHoy)) return ['', 'No abonó hoy'];
+  const abono = abonosDeHoy(datos, hoyF, persona.clienteId);
+  const antes = abono > 0 ? `✓ Abonó hoy ${$p(abono)}` : '';
+  if (persona.diasAtraso > 0) {
+    const n = cobro.cuotas, dias = persona.diasAtraso;
+    const debe = n > 0 ? `Debe ${n} cuota${n === 1 ? '' : 's'}` : `Atrasado ${dias} día${dias === 1 ? '' : 's'}`;
+    return [antes, `${debe}${cobro.valor > 0 ? ` · ${$p(cobro.valor)}` : ''}`];
+  }
+  if (cobro.valor > 0) return [antes, antes ? `faltan ${$p(cobro.valor)}` : `Le toca hoy · ${$p(cobro.valor)}`];
   const prox = persona.items.map((i) => i.fecha).filter((f) => f && f >= hoyF).sort()[0];
-  if (!prox) return 'Al día';
-  return prox === hoyF ? 'Le toca pagar hoy' : `Al día · paga el ${formatoCorto(prox)}`;
+  if (!prox) return [antes, antes ? '' : 'Al día'];
+  return [antes, `${antes ? '' : 'Al día · '}paga el ${formatoCorto(prox)}`];
+}
+
+// Cómo va el día, en una frase. `cobros`: lo que falta cobrarle hoy a cada persona.
+export function fraseDelDia(datos, cobros, hoyF) {
+  const faltan = cobros.filter((c) => c.valor > 0);
+  const valor = faltan.reduce((s, c) => s + c.valor, 0);
+  const entro = abonosDeHoy(datos, hoyF);
+  const a = `${$p(valor)} a ${faltan.length} ${faltan.length === 1 ? 'persona' : 'personas'}`;
+  if (faltan.length) return entro > 0 ? `Hoy recogiste ${$p(entro)}. Te falta cobrar ${a}` : `Hoy te toca cobrar ${a}`;
+  return entro > 0 ? `¡Listo lo de hoy! Recogiste ${$p(entro)}` : 'Hoy no te queda nadie por cobrar';
+}
+
+// Lo que cambió desde la última vez que se vio la cartera se ilumina un momento.
+const DURA_CAMBIO = 1400;
+let visto = new Map();
+const cambiados = new Map();
+function marcarCambios(cont) {
+  const ahora = new Map(), t = Date.now();
+  for (const el of cont.querySelectorAll('[data-clave]')) {
+    const k = el.dataset.clave, texto = el.textContent;
+    ahora.set(k, texto);
+    if (visto.size && visto.get(k) !== texto) cambiados.set(k, t);
+    const paso = t - (cambiados.get(k) ?? -Infinity);
+    if (paso >= DURA_CAMBIO) continue;
+    el.classList.add('cambio');
+    el.style.animationDelay = `-${paso}ms`; // si se vuelve a pintar, sigue donde iba
+  }
+  visto = ahora;
 }
 
 function tarjetaCapital(d, h) {
@@ -53,28 +107,24 @@ function tarjetaCapital(d, h) {
   const hayProductos = d.productos.some((p) => !p.deleted);
   return html`<div class="pila pila--chica"><section class="billete" aria-label="Capital General">
     <div class="billete__rotulo">Capital General</div>
-    ${cifra(total, { tam: 'xl', signo: total < 0 })}
-    <dl class="billete__pie">${filas.map(([n, v]) => html`<div><dt>${n}</dt><dd>${$p(v)}</dd></div>`)}</dl>
+    <div class="billete__total${$p(total).length > 11 ? ' billete__total--largo' : ''}" data-clave="total">${cifra(total, { tam: 'xl', signo: total < 0 })}</div>
+    <dl class="billete__pie">${filas.map(([n, v]) => html`<div><dt>${n}</dt><dd data-clave="${n}">${$p(v)}</dd></div>`)}</dl>
   </section>
   ${hayProductos ? html`<p class="bi-merc">Mercancía en inventario: ${$p(valorInventario(d))} (no se suma)</p>` : ''}</div>`;
 }
 
-// Lo que se le puede cobrar hoy: lo vencido más la cuota de hoy, sin contar a quien ya dijo que no.
-export function deHoy(datos, persona, hoyF) {
-  return persona.items.map((i) => {
-    const p = datos.prestamos.find((x) => x.id === i.id);
-    if (!p) return null;
-    const est = estadoPrestamo(p, datos.pagos, hoyF);
-    const toca = p.abierto || p.fiado ? !!p.fechaCobro && p.fechaCobro <= hoyF : est.aCobrarHoy > 0;
-    return toca && est.marcaHoy?.tipo !== 'nopago' ? p.id : null;
-  }).filter(Boolean);
-}
-
-function filaCliente(d, p, h, hoyIds) {
-  return html`<div class="bi-cliente${hoyIds.length ? ' bi-cliente--hoy' : ''}" data-nombre="${sinTildes(p.nombre)}">
+function filaCliente(d, p, h, cobro) {
+  const hoyIds = cobro.ids;
+  const [abono, resto] = lineaCliente(d, p, h, cobro);
+  const rojo = p.diasAtraso > 0 || p.items.some((i) => i.noPagoHoy);
+  return html`<div class="bi-cliente${hoyIds.length ? ' bi-cliente--hoy' : ''}" data-nombre="${sinTildes(p.nombre)}" data-clave="${p.clave}">
     <a class="bi-fila__cab" href="#/cliente?id=${p.clienteId}">
-      <span class="bi-fila__l1"><strong>${p.nombre}</strong>${cifra(p.total, { tam: 's' })}</span>
-      <span class="${p.diasAtraso > 0 || p.items.some((i) => i.noPagoHoy) ? 'bi-atraso' : 'texto-2'}">${lineaCliente(d, p, h)}</span>
+      <span class="fila__avatar${rojo ? ' fila__avatar--rojo' : ''}" aria-hidden="true">${iniciales(p.nombre)}</span>
+      <span class="bi-fila__txt">
+        <span class="bi-fila__l1"><strong>${p.nombre}</strong>${cifra(p.total, { tam: 's' })}</span>
+        ${rojo ? html`${abono ? html`<span class="bi-abono">${abono}</span>` : ''}<span class="bi-atraso">${resto}</span>`
+    : html`<span class="texto-2">${abono ? html`<span class="bi-abono">${abono}</span>` : ''}${abono && resto ? ' · ' : ''}${resto}</span>`}
+      </span>
     </a>
     ${hoyIds.length ? html`<div class="bi-botones">
       ${boton('Abonó', { attrs: { 'data-accion': 'abono', 'data-id': p.clienteId, 'aria-label': `${p.nombre} abonó` } })}
@@ -109,20 +159,22 @@ registrarPantalla('inicio', {
       const q = quienMeDebe(d, h);
       const n = q.personas.length;
       // Primero quienes hay que cobrar hoy (o están atrasados); el resto conserva el orden de la cartera.
-      const filas = q.personas.map((p) => ({ p, ids: deHoy(d, p, h) })).sort((a, b) => !!b.ids.length - !!a.ids.length);
+      const filas = q.personas.map((p) => ({ p, cobro: cobroDeHoy(d, p, h) })).sort((a, b) => !!b.cobro.ids.length - !!a.cobro.ids.length);
       const deben = new Set(q.personas.map((p) => p.clienteId));
       const sinDeuda = d.clientes.filter((c) => !deben.has(c.id)).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
       montar(cont, html`<div class="pila pila--grande">
         ${tarjetaCapital(d, h)}
         <section class="pila pila--chica">
-          <h2 class="seccion-titulo">Cartera general · ${n} ${n === 1 ? 'cliente' : 'clientes'} · ${$p(q.total)}</h2>
+          ${n ? html`<p class="bi-frase">${fraseDelDia(d, filas.map((f) => f.cobro), h)}</p>` : ''}
+          <h2 class="seccion-titulo">Cartera general${n ? ` · ${n} ${n === 1 ? 'cliente' : 'clientes'}` : ''}</h2>
           ${n > 8 ? html`<input type="search" class="campo__control" data-buscar placeholder="Buscar cliente" aria-label="Buscar cliente" value="${busqueda}">` : ''}
-          ${n ? html`<div class="lista">${filas.map(({ p, ids }) => filaCliente(d, p, h, ids))}</div>`
-            : html`<p class="texto-2">Nadie te debe.</p>${boton('Nuevo préstamo', { bloque: true, attrs: { 'data-accion': 'prestamo' } })}`}
+          ${n ? html`<div class="lista">${filas.map(({ p, cobro }) => filaCliente(d, p, h, cobro))}</div>`
+            : html`<p class="texto-2">${abonosDeHoy(d, h) > 0 ? `¡Listo lo de hoy! Recogiste ${$p(abonosDeHoy(d, h))}. Nadie te debe.` : 'Nadie te debe.'}</p>${boton('Nuevo préstamo', { bloque: true, attrs: { 'data-accion': 'prestamo' } })}`}
           ${sinDeuda.length ? html`<details class="detalles bi-otras"><summary>Ver clientes que no deben (${sinDeuda.length})</summary>
             <div class="lista">${sinDeuda.map((c) => fila({ titulo: c.nombre, ruta: `cliente?id=${c.id}` }))}</div></details>` : ''}
         </section>
       </div>`);
+      marcarCambios(cont);
     }
 
     const filtrar = () => {

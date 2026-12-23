@@ -4,12 +4,11 @@ import { html, $, toast, confirmar, boton, cifra, etiqueta, fila, listaVacia } f
 import { registrarPantalla, ir } from '../ui/router.js';
 import { formatoPesos } from '../core/dinero.js';
 import { formatoCorto, formatoFecha, hoy, sumarDias } from '../core/fechas.js';
-import { estadoPrestamo, calcularPorcentaje, pagoSugerido, puedeMarcarNoPago, tituloCreditoTexto, lineaCuentaAbierta } from '../core/prestamos.js';
+import { estadoPrestamo, calcularPorcentaje, puedeMarcarNoPago, tituloCreditoTexto, lineaCuentaAbierta } from '../core/prestamos.js';
 import { tasaReal, tasaVisible } from '../core/tasa.js';
 import { palabrasCredito } from '../core/perfil.js';
 import { porDevolver } from '../core/inventario.js';
 import { pintar, pausa } from './cuentas.js';
-import { enlaceWhatsApp, textoRecordatorio, fechaDeCobro } from './clientes.js';
 import { abrirFormPrestamo } from './prestamo-form.js';
 import { abrirPagar, noPago, abrirDescuento, abrirPerdida, abrirPromesa } from './prestamo-acciones.js';
 import { promesaVigente, textoPromesa } from '../core/promesa.js';
@@ -64,8 +63,6 @@ function renderDetalle(cont, { id } = {}) {
   const cuentas = new Map(d.cuentas.map((c) => [c.id, c.nombre]));
   const historial = pagos.slice().sort((a, b) => (b.fecha.localeCompare(a.fecha)) || String(b.createdAt).localeCompare(String(a.createdAt)));
   const cerrado = est.cerrado;
-  const cuota = est.aCobrarHoy > 0 ? est.aCobrarHoy : pagoSugerido(p, est);
-  const wa = cli ? enlaceWhatsApp(cli.telefono, textoRecordatorio({ nombre: cli.nombre, trato: cli.trato, cuota, saldo: est.saldo, fecha: fechaDeCobro(est, hoyF), hoy: hoyF })) : null;
   const viejo = p.renovadoDe ? store.obtener('prestamos', p.renovadoDe) : null;
   const movsVenta = (d.movInventario || []).filter((m) => !m.deleted && (m.prestamoId === p.id || (p.ventaId && m.id === p.ventaId)));
   const venta = movsVenta.find((m) => m.id === p.ventaId) || movsVenta[0] || null;

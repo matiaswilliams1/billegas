@@ -22,6 +22,8 @@ const CLASE_PILL = {
 let pestanaActual = null, tituloVisible = '';
 let firmaNav = '';
 
+document.addEventListener('touchstart', () => {}, { passive: true }); // sin esto, iPhone no muestra el toque (:active)
+
 function registrarSW() {
   if (!('serviceWorker' in navigator)) return;
   const habiaControlador = !!navigator.serviceWorker.controller;
