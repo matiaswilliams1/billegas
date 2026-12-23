@@ -494,7 +494,7 @@ export function listaVacia({ titulo = '', texto = '', accion } = {}) {
 let contadorCampo = 0;
 function campoBase({ nombre, etiqueta: et, requerido, ayuda, control }) {
   const id = `c-${String(nombre).replace(/\W/g, '')}-${++contadorCampo}`;
-  return html`<div class="campo"><label class="campo__etiqueta" for="${id}">${et}${requerido ? ' *' : ''}</label>${control(id)}${ayuda ? html`<div class="campo__ayuda">${ayuda}</div>` : ''}</div>`;
+  return html`<div class="campo"><label class="campo__etiqueta" for="${id}">${et}${requerido ? '\u00a0*' : ''}</label>${control(id)}${ayuda ? html`<div class="campo__ayuda">${ayuda}</div>` : ''}</div>`;
 }
 
 export function campoTexto({ nombre, etiqueta: et, valor = '', requerido = false, tipo = 'text', placeholder = '', ayuda = '', attrs } = {}) {
@@ -519,9 +519,9 @@ export function campoArea({ nombre, etiqueta: et, valor = '', filas = 3, placeho
     html`<textarea class="campo__control" id="${id}" name="${nombre}" rows="${Number(filas) || 3}" placeholder="${placeholder}">${valor ?? ''}</textarea>` });
 }
 
-export function selector({ nombre, etiqueta: et, opciones = [], valor, requerido = false } = {}) {
+export function selector({ nombre, etiqueta: et, opciones = [], valor, requerido = false, attrs } = {}) {
   return campoBase({ nombre, etiqueta: et, requerido, control: (id) =>
-    html`<select class="campo__control" id="${id}" name="${nombre}"${requerido ? A({ required: true }) : ''}>${opciones.map((o) => html`<option value="${o.valor}"${String(o.valor) === String(valor) ? A({ selected: true }) : ''}>${o.texto}</option>`)}</select>` });
+    html`<select class="campo__control" id="${id}" name="${nombre}"${requerido ? A({ required: true }) : ''}${A(attrs)}>${opciones.map((o) => html`<option value="${o.valor}"${String(o.valor) === String(valor) ? A({ selected: true }) : ''}>${o.texto}</option>`)}</select>` });
 }
 
 export function segmentado({ nombre, etiqueta: et, opciones = [], valor } = {}) {

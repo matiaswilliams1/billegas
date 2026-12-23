@@ -47,9 +47,8 @@ export async function abrirFormPrestamo({ id = null, clienteId = null, renovarDe
     parcial: aj.parcialDefecto, exceso: aj.excesoDefecto,
   };
   const pctIni = existente ? calcularPorcentaje({ entregado: existente.entregado, arrastre: existente.arrastre, totalDevolver: existente.totalDevolver }) : null;
-  const opcionesClientes = [{ valor: '', texto: 'Elige un cliente' },
-    ...d.clientes.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map((c) => ({ valor: c.id, texto: c.nombre })),
-    { valor: '__nuevo', texto: '+ Nuevo cliente' }];
+  const opcionesClientes = [{ valor: '', texto: 'Elige un cliente' }, { valor: '__nuevo', texto: '+ Nuevo cliente' },
+    ...d.clientes.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map((c) => ({ valor: c.id, texto: c.nombre }))];
 
   return hojaForm({
     titulo: viejo ? 'Prestarle de nuevo' : existente ? (existente.porCompletar ? 'Completar préstamo' : esVenta ? 'Editar venta a crédito' : 'Editar préstamo') : 'Nuevo préstamo',
@@ -60,7 +59,7 @@ export async function abrirFormPrestamo({ id = null, clienteId = null, renovarDe
           ? html`<input type="hidden" name="clienteId" value="${cliId}">
                  <div class="tarjeta tarjeta--plana"><div class="texto-2">Cliente</div><div class="negrita">${cliViejo?.nombre || 'Cliente'}</div>
                  <div class="texto-2">Saldo anterior: <span class="negrita">${formatoPesos(arrastre)}</span> (se suma al préstamo nuevo)</div></div>`
-          : selector({ nombre: 'clienteId', etiqueta: esVenta ? 'Cliente' : 'Cliente', valor: cliId, opciones: opcionesClientes, requerido: true })}
+          : selector({ nombre: 'clienteId', etiqueta: esVenta ? 'Cliente' : 'Cliente', valor: cliId, opciones: opcionesClientes, requerido: true, attrs: cliId ? undefined : { autofocus: true } })}
         ${existente?.porCompletar ? html`<div class="banner banner--alerta">Completa lo que sepas. Si no sabes cuánto entregaste, déjalo en 0 y se queda «por completar». Lo que pongas como entregado queda solo como dato: no cambia el saldo de tus cuentas.</div>` : ''}
         ${campoDinero({ nombre: 'entregado', etiqueta: viejo ? 'Plata nueva que entregas' : esVenta ? 'Precio de contado' : '¿Cuánto le prestaste?', valor: v.entregado ?? null, requerido: !viejo })}
         <div class="rejilla-2 bi-dos">
@@ -98,7 +97,7 @@ export async function abrirFormPrestamo({ id = null, clienteId = null, renovarDe
           </div>
         </details>
         </div></details>
-        ${boton(viejo ? 'Prestarle de nuevo' : existente ? 'Guardar cambios' : 'Guardar', { tipo: 'submit', bloque: true })}
+        <div class="hoja__pie">${boton(viejo ? 'Prestarle de nuevo' : existente ? 'Guardar cambios' : 'Guardar', { tipo: 'submit', bloque: true })}</div>
       </form>`,
   }, (el, cerrar) => {
     const form = $('form', el);
@@ -336,7 +335,8 @@ export async function abrirFormPrestamo({ id = null, clienteId = null, renovarDe
         cerrar(existente.id);
       } else {
         const n = await store.crear('prestamos', candidato);
-        toast('¡Préstamo anotado!', { tipo: 'ok', duracion: 5000, accion: { texto: 'Deshacer', alTocar: async () => { await store.borrar('prestamos', n.id); toast('Listo, se deshizo'); } } });
+        const sale = n.entregado > 0 && store.obtener('cuentas', n.cuentaId);
+        toast(sale ? `Prestaste ${formatoPesos(n.entregado)} de ${sale.nombre}` : 'Préstamo anotado', { tipo: 'ok', duracion: 5000, accion: { texto: 'Deshacer', alTocar: async () => { await store.borrar('prestamos', n.id); toast('Listo, se deshizo'); } } });
         cerrar(n.id);
       }
     });

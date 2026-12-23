@@ -42,7 +42,7 @@ registrarPantalla('guia', {
       ${listaBancos()}
       <label class="rc-letra"><span class="negrita">También vendo productos</span><input type="checkbox" name="vende"></label>
       ${boton('Empezar', { tipo: 'submit', bloque: true })}
-      ${boton('Pasar mi nota', { variante: 'secundario', bloque: true, attrs: { 'data-nota': true } })}
+      ${boton('Pegar mi lista', { variante: 'secundario', bloque: true, attrs: { 'data-nota': true } })}
     </form></div>`);
     const form = $('form', cont);
     let guardando = false;
@@ -51,7 +51,7 @@ registrarPantalla('guia', {
       montar(caja, filaBanco(++n));
       $('[data-bancos]', form).append(...caja.children);
     });
-    // «Pasar mi nota» crea las cuentas desde la nota: aquí no se guarda ninguna, para no repetirlas.
+    // «Pegar mi lista» crea las cuentas desde la nota: aquí no se guarda ninguna, para no repetirlas.
     $('[data-nota]', form).addEventListener('click', async () => {
       try { await guardar([], form.elements.vende.checked); ir('importar'); }
       catch (e) { console.error('Primera vez:', e?.message); toast('No se pudo guardar. Intenta de nuevo', { tipo: 'error' }); }

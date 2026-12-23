@@ -91,7 +91,7 @@ function renderCliente(cont, { id } = {}) {
   const raiz = pintar(cont, html`
     <div class="pila pila--grande">
       ${porVolver.map((x) => html`<div class="banner banner--alerta pila pila--chica"><div>Te falta devolverle ${formatoPesos(x.valor)}</div>${boton('Ya se los devolví', { attrs: { 'data-accion': 'ya-devolvi', 'data-id': x.id } })}</div>`)}
-      <div class="tarjeta pila">
+      <div class="tarjeta pila cb-ficha">
         <h2>${c.nombre}</h2>
         <div><div class="texto-2">Te debe</div>${cifra(total, { tam: 'xl' })}</div>
         ${total > 0 ? html`<dl class="bi-datos">
@@ -184,7 +184,7 @@ function abrirEscribir(c, persona, cuenta, hoyF) {
   const h = abrirHoja({
     titulo: `Escribirle a ${c.nombre}`,
     contenido: html`<div class="pila">
-      <a class="btn btn--primario btn--bloque" href="${enlaceWhatsAppLibre(c.telefono, textoCobroPersona(persona, hoyF))}" target="_blank" rel="noopener">Cobrarle</a>
+      <a class="btn btn--primario btn--bloque" href="${enlaceWhatsAppLibre(c.telefono, textoCobroPersona(persona, hoyF))}" target="_blank" rel="noopener">Recordarle el pago</a>
       ${boton('Estado de cuenta', { variante: 'secundario', bloque: true, attrs: { 'data-cuenta': '1' } })}
       ${c.telefono ? '' : html`<p class="texto-2">No tiene teléfono guardado: WhatsApp te deja escoger el contacto.</p>`}
     </div>`,
@@ -206,6 +206,7 @@ export function abrirHojaCuenta(texto, telefono) {
     </div>`,
     alAbrir: (el) => {
       const ta = el.querySelector('textarea');
+      ta.style.height = `${ta.scrollHeight + 2}px`; // se ve entero, sin recuadro que se desplaza
       delegar(el, 'click', '[data-accion]', async (ev, b) => {
         if (b.dataset.accion === 'copiar') {
           try { await navigator.clipboard.writeText(texto); toast('Copiado. Pégalo en WhatsApp', { tipo: 'ok' }); }

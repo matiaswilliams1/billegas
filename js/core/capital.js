@@ -22,7 +22,7 @@ export function entradas(datos) {
     const cat = cats.find((c) => c.id === m.categoriaId);
     const etiqueta = cat ? ` · ${cat.emoji} ${cat.nombre}` : '';
     if (m.tipo === 'gasto') poner(m.cuentaId, m.fecha, -m.valor, `Gasto${etiqueta}`, m.nota, 'movimientos', m.id, m.createdAt, false, m.negocioId, !!m.yaEnSaldo);
-    else if (m.tipo === 'ingreso') poner(m.cuentaId, m.fecha, m.valor, `Ingreso${etiqueta}`, m.nota, 'movimientos', m.id, m.createdAt, false, m.negocioId, !!m.yaEnSaldo);
+    else if (m.tipo === 'ingreso') poner(m.cuentaId, m.fecha, m.valor, `Entrada${etiqueta}`, m.nota, 'movimientos', m.id, m.createdAt, false, m.negocioId, !!m.yaEnSaldo);
     else if (m.tipo === 'transferencia') {
       poner(m.cuentaId, m.fecha, -m.valor, `Transferencia a ${nombreCuenta(m.cuentaDestinoId)}`, m.nota, 'movimientos', m.id, m.createdAt, true, m.negocioId);
       poner(m.cuentaDestinoId, m.fecha, m.valor, `Transferencia de ${nombreCuenta(m.cuentaId)}`, m.nota, 'movimientos', m.id, m.createdAt, true, m.negocioId);
@@ -35,7 +35,7 @@ export function entradas(datos) {
   for (const g of vivos(datos.pagos)) {
     if (g.tipo !== 'pago') continue;
     const p = por(datos.prestamos, g.prestamoId);
-    poner(g.cuentaId, g.fecha, g.valor, `Cobro de ${nombreCliente(p && p.clienteId)}`, g.nota, 'pagos', g.id, g.createdAt, false, (p && p.negocioId) || 'neg-prestamos');
+    poner(g.cuentaId, g.fecha, g.valor, `Abono de ${nombreCliente(p && p.clienteId)}`, g.nota, 'pagos', g.id, g.createdAt, false, (p && p.negocioId) || 'neg-prestamos');
   }
 
   // v2: inventario, servicios, comisiones, deudas y tarjetas.

@@ -8,7 +8,7 @@ import { analizarNota, prestamoDesdeFila, cuentaDesdeFila, normalizarNombre, mor
 import { pintar, TIPOS_CUENTA } from './cuentas.js';
 import * as anotar from '../core/anotar.js';
 
-registrarPantalla('importar', { titulo: 'Pasar mi nota', pestaña: 'ajustes', atras: 'ajustes', vivo: false, render: paso1 });
+registrarPantalla('importar', { titulo: 'Pegar mi lista', pestaña: 'ajustes', atras: 'ajustes', vivo: false, render: paso1 });
 
 function paso1(cont, _params, textoPrevio = '') {
   pintar(cont, html`

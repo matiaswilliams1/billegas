@@ -97,7 +97,8 @@ function validarMovimiento(form, v, esTransf) {
 
 async function crearMovimiento(campos) {
   const m = await store.crear('movimientos', campos);
-  toast(campos.tipo === 'gasto' ? '¡Gasto anotado!' : campos.tipo === 'ingreso' ? '¡Entrada anotada!' : '¡Plata pasada!', { tipo: 'ok', accion: { texto: 'Deshacer', alTocar: async () => {
+  const cual = store.obtener('cuentas', campos.cuentaId)?.nombre || 'tu cuenta';
+  toast(campos.tipo === 'gasto' ? `Gastaste ${formatoPesos(campos.valor)} de ${cual}` : campos.tipo === 'ingreso' ? `Entraron ${formatoPesos(campos.valor)} a ${cual}` : '¡Plata pasada!', { tipo: 'ok', accion: { texto: 'Deshacer', alTocar: async () => {
     try { await borrarMovimiento(m.id); toast('Listo, se deshizo', { tipo: 'ok' }); }
     catch (e) { console.error('Deshacer:', e?.message); toast('No se pudo deshacer', { tipo: 'error' }); }
   } } });
@@ -221,12 +222,14 @@ export async function abrirCobro() {
     toast('Nadie te debe todavía.', { tipo: 'info' });
     return null;
   }
+  const veces = (id) => items.filter((x) => x.p.clienteId === id).length;
   const lista = (q) => {
     const f = items.filter((x) => !q || normalizarNombre(x.cli?.nombre || '').includes(q));
     return f.length
       ? html`<div class="lista">${f.map(({ p, est, cli }) => fila({
         titulo: cli?.nombre || 'Cliente',
-        subtitulo: est.diasAtraso > 0 ? `${est.diasAtraso} día${est.diasAtraso === 1 ? '' : 's'} de atraso` : est.vencido > 0 ? 'No abonó hoy' : 'Al día',
+        // Con varias deudas, la fecha dice cuál es cuál.
+        subtitulo: (veces(p.clienteId) > 1 ? `Del ${formatoCorto(p.fechaInicio)} · ` : '') + (est.diasAtraso > 0 ? `${est.diasAtraso} día${est.diasAtraso === 1 ? '' : 's'} de atraso` : est.vencido > 0 ? 'No abonó hoy' : 'Al día'),
         derecha: cifra(est.saldo, { tam: 's' }),
         avatar: iniciales(cli?.nombre),
         attrs: { 'data-accion': 'elegir', 'data-id': p.id },

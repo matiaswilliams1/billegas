@@ -102,9 +102,10 @@ export const mostrarVender = (modulos, productos) => !!modulos?.has?.('compraven
 // Con trato (Don/Doña) se habla de usted; sin trato, de tú.
 export function textoRecordatorio({ nombre, trato = '', cuota, saldo, fecha, hoy: hoyF }) {
   const primero = nombreSaludo(nombre, trato);
-  const cuando = !fecha || !hoyF || fecha === hoyF ? 'de hoy' : fecha < hoyF ? `que venció el ${formatoCorto(fecha)}` : `que vence el ${formatoCorto(fecha)}`;
-  if (trato) return `Hola ${primero}, le recuerdo su cuota de ${formatoPesos(cuota)} ${cuando}. Saldo pendiente: ${formatoPesos(saldo)}. ¡Gracias!`;
-  return `Hola ${primero}, te recuerdo tu cuota de ${formatoPesos(cuota)} ${cuando}. Saldo pendiente: ${formatoPesos(saldo)}. ¡Gracias!`;
+  const cuando = !fecha || !hoyF || fecha === hoyF ? 'de hoy' : fecha < hoyF ? `atrasado desde el ${formatoCorto(fecha)}` : `que vence el ${formatoCorto(fecha)}`;
+  const coma = cuando.startsWith('atrasado') ? ', ' : ' ';
+  if (trato) return `Hola ${primero}, le recuerdo su pago de ${formatoPesos(cuota)}${coma}${cuando}. Saldo pendiente: ${formatoPesos(saldo)}. ¡Gracias!`;
+  return `Hola ${primero}, te recuerdo tu pago de ${formatoPesos(cuota)}${coma}${cuando}. Saldo pendiente: ${formatoPesos(saldo)}. ¡Gracias!`;
 }
 
 /** Recibo de un abono. `est` = estado del préstamo ya con ese abono; sin él (servicio, fiado) solo dice cuánto resta. */
@@ -121,7 +122,7 @@ export function textoNoAbono({ nombre, trato = '', est }) {
   const u = !!trato;
   const n = cuotasQueDebe(est);
   const debe = n > 0 ? ` ${u ? 'Debe' : 'Debes'} ${n} cuota${n === 1 ? '' : 's'} por ${formatoPesos(est.aCobrarHoy)}.` : '';
-  return `Hola ${nombreSaludo(nombre, trato)}, ❌ hoy no recibimos ${u ? 'su' : 'tu'} abono.${debe} Saldo total: ${formatoPesos(est.saldo)}. ¡Gracias!`;
+  return `Hola ${nombreSaludo(nombre, trato)}, hoy no recibimos ${u ? 'su' : 'tu'} abono.${debe} Saldo total: ${formatoPesos(est.saldo)}. ¡Gracias!`;
 }
 
 const conCuotas = (est) => (est?.cuotas?.length > 1 ? est : null);
@@ -390,7 +391,7 @@ export function textoEstadoCuenta(datos, clienteId, hoyF, { palabra } = {}) {
 
 // Una línea por deuda. Los préstamos (y ventas a crédito) dicen además lo abonado, lo que resta y las cuotas que debe.
 function lineaEstado(datos, i, hoyF, u) {
-  const venció = i.diasAtraso > 0 ? ` (venció ${hace(i.diasAtraso)})` : '';
+  const venció = i.diasAtraso > 0 ? ` (atrasado ${i.diasAtraso} día${plural(i.diasAtraso)})` : '';
   const pr = ['prestamo', 'venta', 'fiado'].includes(i.tipo) && vivos(datos.prestamos).find((x) => x.id === i.id);
   if (!pr) return `• ${i.tipo === 'servicio' && i.descripcion ? i.descripcion : i.texto}: ${formatoPesos(i.saldo)}${venció}`;
   const abonado = suma(vivos(datos.pagos).filter((g) => g.prestamoId === pr.id && g.tipo === 'pago'), 'valor');

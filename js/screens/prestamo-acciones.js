@@ -235,7 +235,7 @@ export async function abrirPagar(prestamoId, { pagoId = null, valor = null, fech
           toast('Listo, se deshizo');
         } };
         if (queda === 0) celebrar('¡Terminó de pagar!');
-        toast(`Cobrado ${formatoPesos(v.valor)} · ${queda === 0 ? 'ya no debe nada' : `queda debiendo ${formatoPesos(queda)}`}`, { tipo: 'ok', duracion: 8000, enlace: avisarCliente(prestamoId, v.valor), accion: deshacer });
+        toast(`Abonó ${formatoPesos(v.valor)} · ${queda === 0 ? 'ya no debe nada' : `queda debiendo ${formatoPesos(queda)}`}`, { tipo: 'ok', duracion: 8000, enlace: avisarCliente(prestamoId, v.valor), accion: deshacer });
         cerrar(c.id);
       }
     });

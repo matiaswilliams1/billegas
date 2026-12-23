@@ -66,7 +66,8 @@
 .ng-datos { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-4); }
 .ng-dato { min-width: 0; overflow-wrap: anywhere; }
 .ng-dato__rotulo { display: flex; align-items: center; gap: var(--e-1); font-size: var(--t-xs); color: var(--texto-3); }
-.ng-dato__valor { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ng-dato__valor { font-weight: 700; }
+.fila__der, .ng-dato__valor, .ng-vivo__fila b, .ng-total__fila b, .bi-datos dd { font-family: var(--grabado); font-variant-numeric: lining-nums tabular-nums; }
 
 /* Vista previa en vivo de los formularios */
 .ng-vivo { font-size: var(--t-s); }
@@ -121,7 +122,7 @@
 }
 .bi-cliente[hidden] { display: none; }
 .bi-fila__cab { display: flex; flex-direction: column; justify-content: center; min-height: 44px; color: inherit; text-decoration: none; font-size: var(--t-s); }
-.bi-fila__l1 { display: flex; justify-content: space-between; gap: var(--e-2); font-size: var(--t-m); }
+.bi-fila__l1 { display: flex; justify-content: space-between; align-items: baseline; gap: var(--e-2); font-size: var(--t-m); }
 .bi-fila__l1 strong { min-width: 0; overflow-wrap: anywhere; }
 .bi-atraso { color: #A12B2B; font-weight: 700; }
 .bi-datos { margin: 0; }
@@ -160,13 +161,16 @@
 .im-pct[hidden] { display: none; }
 .im-falta-ent:empty { display: none; }
 /* Estado de cuenta del cliente: hoja con el texto y la impresión. Prefijo cb-. */
-.cb-cuenta__texto { width: 100%; min-height: 10rem; padding: var(--e-3); border: 1px solid var(--borde); border-radius: var(--r-m); font: inherit; line-height: 1.5; resize: none; background: var(--superficie); color: inherit; }
+.bi-total { background: url("../icons/ondas.svg"), #E9EBD6; }
+.cb-ficha { border: 2px solid var(--verde-900); background: #E9EBD6; box-shadow: inset 0 0 0 4px #E9EBD6, inset 0 0 0 5.5px rgba(0,135,95,.6); }
+.cb-ficha .bi-datos > div { border-color: var(--verde-100); }
+.cb-cuenta__texto { flex-shrink: 0; width: 100%; min-height: 10rem; padding: var(--e-3); border: 1px solid var(--borde); border-radius: var(--r-m); font: inherit; line-height: 1.5; resize: none; background: var(--superficie); color: inherit; }
 @media print {
   body.imprimiendo-cuenta > *:not(.hoja__fondo) { display: none !important; }
   body.imprimiendo-cuenta .hoja__fondo { position: static !important; background: none !important; display: block !important; }
   body.imprimiendo-cuenta .hoja { position: static !important; box-shadow: none !important; max-width: none !important; max-height: none !important; }
   body.imprimiendo-cuenta .hoja__cabeza button, body.imprimiendo-cuenta .cb-cuenta .btn { display: none !important; }
-  body.imprimiendo-cuenta .cb-cuenta__texto { border: 0; height: auto; overflow: visible; }
+  body.imprimiendo-cuenta .cb-cuenta__texto { border: 0; height: auto !important; overflow: visible; }
 }
 /* Cerrar el día (prefijo ci-). */
 .ci-resumen { font-size: var(--t-m); }
@@ -180,11 +184,12 @@
 /* ---------- El billete: Capital General ---------- */
 .billete {
   position: relative; display: flex; flex-direction: column; gap: 2px; overflow: hidden; padding: var(--e-4) var(--e-4) 0; color: var(--verde-900);
-  background: url("../icons/roseta.svg") -46px 50% / 210px no-repeat, url("../icons/ondas.svg"), #E9EBD6; border: 2px solid var(--verde-900); border-radius: var(--r-l);
+  background: url("../icons/ondas.svg"), #E9EBD6; border: 2px solid var(--verde-900); border-radius: var(--r-l);
+  box-shadow: inset 0 0 0 4px #E9EBD6, inset 0 0 0 5.5px rgba(0,135,95,.6);
 }
 /* Franja azul de seguridad, tejida */
-.billete::before { content: ""; position: absolute; top: 0; bottom: 0; right: 17%; width: 24px; background: repeating-linear-gradient(135deg, rgba(255,255,255,.34) 0 3px, transparent 3px 7px), repeating-linear-gradient(45deg, rgba(10,40,70,.25) 0 3px, transparent 3px 7px), var(--azul); opacity: .85; }
-.billete::after { content: "$"; position: absolute; right: 16px; top: 6px; font: 700 40px/1 var(--grabado); color: var(--cobre); }
+.billete::before { content: ""; position: absolute; top: 0; bottom: 0; right: 84px; width: 18px; background: repeating-linear-gradient(135deg, rgba(255,255,255,.34) 0 3px, transparent 3px 7px), repeating-linear-gradient(45deg, rgba(10,40,70,.25) 0 3px, transparent 3px 7px), var(--azul); opacity: .85; }
+.billete::after { content: "$"; position: absolute; right: 14px; top: 20px; width: 60px; height: 60px; display: grid; place-items: center; font: 700 30px/1 var(--grabado); color: var(--cobre); background: url("../icons/roseta.svg") center / 100% no-repeat, #F6F4E4; border: 2px solid var(--verde-900); border-radius: 50%; }
 .billete > * { position: relative; z-index: 1; }
 .billete__rotulo { font-family: var(--grabado); font-size: var(--t-m); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .billete .cifra--xl { padding: var(--e-3) 0; align-self: flex-start; }
@@ -193,7 +198,7 @@
 .billete__pie > div { padding: var(--e-2) var(--e-1); text-align: center; }
 .billete__pie > div + div { border-left: 1px solid rgba(255,255,255,.45); }
 .billete__pie dt { font-size: var(--t-s); }
-.billete__pie dd { margin: 0; font: 700 17px/1.3 var(--grabado); font-variant-numeric: lining-nums tabular-nums; }
+.billete__pie dd { margin: 0; font: 700 clamp(14px, 4.3vw, 17px)/1.3 var(--grabado); font-variant-numeric: lining-nums tabular-nums; }
 .bi-merc { font-size: var(--t-s); color: var(--texto-2); }
 
 /* Cartera: renglones; a quien hay que cobrarle lleva la marca roja al lado */
@@ -212,3 +217,18 @@
 .an-op__signo--sale { background: var(--cobre); }
 .an-op__signo--igual { background: var(--azul); font-size: 18px; }
 .ng-miniatura { width: 100%; height: 100%; object-fit: cover; }
+
+/* Buscar cliente queda a la mano al bajar por la lista */
+[data-buscar] { position: sticky; top: calc(var(--seg-arriba) + 104px); z-index: 5; box-shadow: 0 0 0 6px var(--fondo); }
+
+/* Letra grande: el pie del billete en renglones, para que la plata también crezca */
+html.letra-grande .billete__pie { grid-template-columns: 1fr; }
+html.letra-grande .billete__pie > div { display: flex; justify-content: space-between; align-items: baseline; padding: var(--e-1) var(--e-4); }
+html.letra-grande .billete__pie > div + div { border-left: 0; border-top: 1px solid rgba(255,255,255,.45); }
+html.letra-grande .billete__pie dd { font-size: 20px; }
+html.letra-grande .billete__rotulo { letter-spacing: .02em; }
+@media (max-width: 359px) { /* el sello se encoge para que quepan los millones */
+  .billete::after { right: 12px; width: 46px; height: 46px; font-size: 24px; }
+  .billete::before { right: 64px; width: 14px; }
+  .billete .cifra--xl { font-size: 29px; }
+}

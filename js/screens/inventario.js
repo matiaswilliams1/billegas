@@ -40,9 +40,8 @@ export function cuentaPorDefecto(d = store.datos(), sentido = 'entra') {
 }
 
 export function opcionesClientes(d, vacio = 'Sin cliente') {
-  return [{ valor: '', texto: vacio },
-    ...d.clientes.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map((c) => ({ valor: c.id, texto: c.nombre })),
-    { valor: '__nuevo', texto: '+ Nuevo cliente' }];
+  return [{ valor: '', texto: vacio }, { valor: '__nuevo', texto: '+ Nuevo cliente' },
+    ...d.clientes.slice().sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map((c) => ({ valor: c.id, texto: c.nombre }))];
 }
 
 /** Hace que la opción «+ Nuevo cliente» de un selector abra el formulario y deje al cliente elegido. */
@@ -577,6 +576,7 @@ export async function abrirVenta({ productoId = null, id = null } = {}) {
       const campoCli = F('clienteId').closest('.campo');
       const lugar = $(m === 'contado' ? '[data-cliente-abajo]' : '[data-cliente-arriba]', form);
       if (campoCli.parentElement !== lugar) lugar.append(campoCli);
+      F('clienteId').options[0].textContent = m === 'contado' ? 'Sin cliente' : 'Elige un cliente';
       // Precio sugerido de cada línea (solo si la persona no escribió un valor a mano).
       const mt = /^(prod|uni|val)-(\d+)$/.exec(origen || '');
       if (mt) {

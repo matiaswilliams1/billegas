@@ -103,7 +103,7 @@ registrarPantalla('inicio', {
         <div class="pila">
           ${boton('Nuevo préstamo', { bloque: true, attrs: { 'data-accion': 'prestamo' } })}
           ${boton('Agregar mis cuentas', { variante: 'secundario', bloque: true, attrs: { 'data-accion': 'cuenta' } })}
-          ${boton('Pasar mi nota', { variante: 'texto', bloque: true, attrs: { 'data-accion': 'importar' } })}
+          ${boton('Pegar mi lista', { variante: 'texto', bloque: true, attrs: { 'data-accion': 'importar' } })}
         </div></div>`);
     } else {
       const q = quienMeDebe(d, h);

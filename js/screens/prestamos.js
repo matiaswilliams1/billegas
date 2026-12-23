@@ -33,7 +33,7 @@ export function etiquetaEstado(est, p, { corta = false } = {}) {
   }
   if (p?.porCompletar && est.estado !== 'perdida' && est.estado !== 'renovado') return etiqueta('Faltan datos', 'alerta');
   if (est.estado === 'atrasado' && est.diasAtraso === 0) return etiqueta('No abonó hoy', 'alerta');
-  if ((est.estado === 'atrasado' || est.estado === 'en-mora') && est.diasAtraso > 0) return etiqueta(`Vencido hace ${est.diasAtraso} día${est.diasAtraso === 1 ? '' : 's'}`, 'peligro');
+  if ((est.estado === 'atrasado' || est.estado === 'en-mora') && est.diasAtraso > 0) return etiqueta(`Atrasado ${est.diasAtraso} día${est.diasAtraso === 1 ? '' : 's'}`, 'peligro');
   const [texto, tono] = ESTADOS[est.estado] || ['—', 'neutro'];
   return etiqueta(est.estado === 'pagado' && (p?.origen === 'venta' || p?.fiado) ? 'Cuenta saldada' : texto, tono);
 }

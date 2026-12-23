@@ -38,11 +38,12 @@ input[type="checkbox"] { accent-color: var(--verde); }
 button { cursor: pointer; }
 img, svg { display: block; max-width: 100%; }
 :focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
+.hoja__cabeza .btn:focus-visible, .toast__accion:focus-visible { outline-color: #fff; }
 [hidden] { display: none !important; }
 
 /* ---------- Encabezado: marca, pestañas y botón «Anotar» ---------- */
 #app { min-height: 100dvh; }
-.barra { position: sticky; top: 0; z-index: 20; padding: var(--seg-arriba) var(--e-4) 0; background: var(--fondo) url("../icons/ondas.svg"); border-bottom: 2px solid var(--verde); }
+.barra { position: sticky; top: 0; z-index: 20; padding: var(--seg-arriba) var(--e-4) 0; background: var(--fondo); border-bottom: 2px solid var(--verde); }
 .barra__in { max-width: 720px; min-height: 52px; margin: 0 auto; display: flex; align-items: center; gap: var(--e-2); }
 .barra__titulo { font-size: var(--t-l); flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .barra .btn--icono { color: var(--verde-900); }
@@ -58,10 +59,11 @@ img, svg { display: block; max-width: 100%; }
 .n-boton-ajustes[aria-current="page"] { background: var(--verde-100); }
 
 .nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; padding: var(--e-2) var(--e-4) calc(var(--e-2) + var(--seg-abajo)); background: linear-gradient(to top, var(--fondo) 80%, transparent); }
-.btn.nav__anotar { max-width: 720px; margin: 0 auto; min-height: 56px; font-family: var(--grabado); font-size: 21px; letter-spacing: .04em; }
+.btn.nav__anotar, .nav__anotar::after { border-radius: var(--r-full); }
+.btn.nav__anotar { background: var(--verde-900); max-width: 720px; margin: 0 auto; min-height: 56px; font-family: var(--grabado); font-size: 21px; letter-spacing: .04em; }
 
 #vista { padding-bottom: calc(var(--nav-alto) + var(--seg-abajo) + var(--e-5)); outline: none; }
-.sin-shell .barra, .sin-shell .nav { display: none; }
+.sin-shell .barra, .sin-shell .nav, [data-pantalla="ajustes"] .nav, [data-pantalla="importar"] .nav { display: none; }
 .sin-shell #vista { padding-bottom: var(--seg-abajo); }
 
 /* ---------- Disposición ---------- */
@@ -121,7 +123,7 @@ img, svg { display: block; max-width: 100%; }
 .campo { display: flex; flex-direction: column; gap: 6px; }
 .campo__etiqueta { font-size: var(--t-s); font-weight: 600; color: var(--texto); }
 .campo__control {
-  width: 100%; min-height: 50px; padding: 10px var(--e-3); background: #fff; border: 1px solid #8C9A8A; border-radius: var(--r-m);
+  width: 100%; min-height: 50px; padding: 10px var(--e-3); background: #fff; border: 1px solid #748272; border-radius: var(--r-m);
   font-size: max(16px, var(--t-m)); /* nunca menos de 16px: evita el zoom en iPhone */
   -webkit-appearance: none; appearance: none;
 }
@@ -175,7 +177,7 @@ a.fila:hover, .fila[data-accion]:hover { background: var(--verde-50); }
 .pill--error { color: var(--peligro); }
 .pill__corto { display: none; }
 @media (max-width: 600px) {
-  .pill { flex: none; max-width: none; }
+  .pill { flex: none; max-width: none; min-width: 44px; min-height: 44px; justify-content: center; }
   .pill--ok { border-color: transparent; background: none; }
   .pill__largo { display: none; }
   .pill__corto { display: inline; }
@@ -198,7 +200,9 @@ a.fila:hover, .fila[data-accion]:hover { background: var(--verde-50); }
 .hoja__fondo { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgba(11,59,44,.6); animation: entrar 160ms ease-out backwards; }
 .hoja { position: relative; width: 100%; max-width: 560px; max-height: 94dvh; display: flex; flex-direction: column; overflow: hidden; background: var(--fondo); border-radius: 26px 26px 0 0; box-shadow: var(--sombra-2); padding-bottom: var(--seg-abajo); animation: sube 180ms var(--curva) backwards; outline: none; }
 .hoja--ancho { max-width: 760px; }
-.hoja__cabeza { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); padding: 10px var(--e-3) 10px 20px; background: var(--verde); color: #fff; }
+.hoja__cabeza { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); padding: 10px var(--e-3) 10px 20px; color: #fff;
+  background: repeating-linear-gradient(135deg, rgba(255,255,255,.34) 0 3px, transparent 3px 7px) right 66px top / 14px 100% no-repeat, linear-gradient(var(--azul), var(--azul)) right 66px top / 14px 100% no-repeat, var(--verde); }
+.hoja__cabeza h2 { padding-right: 34px; }
 .hoja__cabeza .btn { color: #fff; }
 .hoja__cuerpo { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: var(--e-4); display: flex; flex-direction: column; gap: var(--e-4); overscroll-behavior: contain; }
 .hoja__pie { position: sticky; bottom: calc(-1 * var(--e-4)); z-index: 1; display: flex; gap: var(--e-3); padding: var(--e-3) 0; margin-bottom: calc(-1 * var(--e-3)); background: linear-gradient(to top, var(--fondo) 80%, transparent); }
@@ -208,11 +212,9 @@ a.fila:hover, .fila[data-accion]:hover { background: var(--verde-50); }
 @keyframes sube { from { transform: translateY(24px); opacity: 0; } }
 
 /* ---------- Avisos ---------- */
-.toasts { position: fixed; z-index: 90; left: 0; right: 0; bottom: calc(var(--nav-alto) + var(--seg-abajo)); display: flex; flex-direction: column; align-items: center; gap: var(--e-2); pointer-events: none; padding: 0 var(--e-4); }
-.sin-shell .toasts { bottom: calc(var(--seg-abajo) + var(--e-4)); }
-/* X46: con una ventana abierta los avisos van arriba, para no tapar «Guardar». */
-.hoja-abierta .toasts { top: calc(var(--seg-arriba) + var(--e-2)); bottom: auto; }
-.toast { pointer-events: none; display: flex; align-items: center; gap: var(--e-3); width: 100%; max-width: 480px; padding: 10px var(--e-3); background: var(--texto); color: #fff; border-radius: var(--r-m); border-left: 6px solid var(--azul); font-size: 15px; font-weight: 600; box-shadow: 0 4px 16px rgba(24,38,31,.35); animation: sube 180ms var(--curva) backwards; }
+/* Arriba: abajo taparían «Abonó» del siguiente cliente y «Guardar». */
+.toasts { position: fixed; z-index: 90; left: 0; right: 0; top: calc(var(--seg-arriba) + var(--e-2)); display: flex; flex-direction: column; align-items: center; gap: var(--e-2); pointer-events: none; padding: 0 var(--e-4); }
+.toast { pointer-events: none; display: flex; align-items: center; gap: var(--e-3); width: 100%; max-width: 480px; padding: 10px var(--e-3); background: var(--verde-900); color: #fff; border-radius: var(--r-m); border: 2px solid var(--azul); font-size: 15px; font-weight: 600; box-shadow: 0 4px 16px rgba(24,38,31,.35); animation: sube 180ms var(--curva) backwards; }
 .toast > :not(.toast__accion) { flex: 1; }
 .hoja-abierta .toast:not(:last-child) { display: none; }
 .hoja-abierta .toast:has(.toast__accion) > :not(.toast__accion) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
@@ -239,6 +241,9 @@ a.fila:hover, .fila[data-accion]:hover { background: var(--verde-50); }
 html.letra-grande { --t-xs: 16px; --t-s: 17px; --t-m: 19px; --t-l: 23px; --t-xl: 32px; --t-xxl: 46px; }
 html.letra-grande .campo--dinero .campo__control { font-size: 24px; }
 html.letra-grande .pestana { font-size: 17px; }
+html.letra-grande .cifra--s { font-size: 20px; }
+html.letra-grande .cifra--l { font-size: 28px; }
+html.letra-grande .toast, html.letra-grande .toast__accion { font-size: 18px; }
 .banco-ico { display: inline-flex; align-items: center; justify-content: center; width: 100%; height: 100%; color: #fff; font: 800 .8rem/1 var(--fuente); }
 .banco-ico--claro { color: #1A1A1A; }
 .banco-logo { width: 100%; height: 100%; object-fit: contain; background: #fff; padding: 4px; }

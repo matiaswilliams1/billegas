@@ -3,6 +3,7 @@ import * as store from '../data/store.js';
 import { html, montar, abrirHoja, boton, campoDinero, segmentado, leerFormulario, errorCampo, toast } from '../ui/ui.js';
 import { hoy } from '../core/fechas.js';
 import { formatoPesos as $p } from '../core/dinero.js';
+import { capitalTotal } from '../core/capital.js';
 import { cuentasDeCierre, movidoHoy, diaDeCuenta, planCierre, juntarCierre, cierreDe, anotadoAlCerrar, sinLoAnotado } from '../core/cierre.js';
 
 export async function abrirCierre() {
@@ -18,7 +19,7 @@ export async function abrirCierre() {
   const dias = new Map(cuentas.map((c) => [c.id, diaDeCuenta(base, c.id, h)]));
 
   const opciones = (sobra) => [
-    sobra ? { valor: 'ingreso', texto: 'Anotarlo como ingreso' } : { valor: 'gasto', texto: 'Anotarlo como gasto' },
+    sobra ? { valor: 'ingreso', texto: 'Anotarlo como entrada' } : { valor: 'gasto', texto: 'Anotarlo como gasto' },
     { valor: 'dejar', texto: 'Dejarlo así' },
   ];
 
@@ -59,7 +60,7 @@ export async function abrirCierre() {
         signo.set(c.id, s);
         const op = opciones(s > 0);
         const previa = anotado.get(c.id)?.que;
-        montar(que, s ? segmentado({ nombre: `q_${c.id}`, etiqueta: s > 0 ? '¿De dónde salió?' : '¿Qué pasó?', opciones: op, valor: op.some((o) => o.valor === previa) ? previa : op[0].valor }) : html``);
+        montar(que, s ? segmentado({ nombre: `q_${c.id}`, etiqueta: s > 0 ? '¿Qué hago con lo que sobra?' : '¿Qué hago con lo que falta?', opciones: op, valor: op.some((o) => o.valor === previa) ? previa : op[0].valor }) : html``);
       };
       form.addEventListener('input', (ev) => {
         const id = ev.target?.name?.startsWith('c_') && ev.target.name.slice(2);
@@ -104,7 +105,8 @@ async function guardar(conteos) {
   }
   await store.fijar('cierres', h, { fecha: h, cuentas: juntarCierre(antes, nuevas) });
   await store.registrarActividad(h);
-  toast('Caja cuadrada', { tipo: 'ok', accion: { texto: 'Deshacer', alTocar: async () => {
+  const c = capitalTotal(store.datos(), h).cuentas.detalle.find((x) => x.id === conteos[0].cuentaId);
+  toast(c ? `Caja cuadrada: ${c.nombre} quedó en ${$p(c.saldo)}` : 'Caja cuadrada', { tipo: 'ok', accion: { texto: 'Deshacer', alTocar: async () => {
     try {
       for (const id of creados) await store.borrar('movimientos', id);
       for (const id of quitados) await store.actualizar('movimientos', id, { deleted: false });
