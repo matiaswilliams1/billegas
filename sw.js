@@ -1,5 +1,5 @@
 // Billega$ — service worker. Cambiar VERSION en cada publicación (billegas-v4, v5…; también en ajustes.js).
-const VERSION = 'billegas-v8';
+const VERSION = 'billegas-v9';
 
 const ARCHIVOS = [
   './', './index.html', './manifest.webmanifest', './config.js',
